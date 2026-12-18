@@ -4,6 +4,20 @@ CRM (Customer Relationship Management) untuk tim penjualan: kelola **lead** (pro
 
 > Proyek portfolio pertama dari roadmap *AI-Assisted Full-Stack Developer*.
 
+## 🚀 Demo online
+
+**https://nexcrm-elangabdwl12.vercel.app**
+
+Login dengan salah satu akun demo (password: `password123`), atau klik tombol akun demo di halaman login:
+
+| Role | Email |
+| --- | --- |
+| Admin | `admin@nexcrm.id` |
+| Manajer | `manajer@nexcrm.id` |
+| Sales | `andi@nexcrm.id` |
+
+Catatan demo: ganti password, ubah profil, dan kelola pengguna dikunci agar akun demo tetap bisa dipakai semua pengunjung. Hosting: frontend & backend di **Vercel** (serverless), database **PostgreSQL di Neon**.
+
 ## Tampilan
 
 | Dashboard | Pipeline kanban |
