@@ -1,0 +1,116 @@
+# NexCRM
+
+CRM (Customer Relationship Management) untuk tim penjualan: kelola **lead** (prospek), **pipeline** penjualan dalam papan kanban, **pelanggan**, **riwayat komunikasi**, **transaksi/invoice**, dan **dashboard** laporan penjualan. Dibangun dengan desain Modern SaaS, mode gelap, dan tampilan responsif.
+
+> Proyek portfolio pertama dari roadmap *AI-Assisted Full-Stack Developer*.
+
+## Tampilan
+
+| Dashboard | Pipeline kanban |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Pipeline](docs/screenshots/pipeline.jpg) |
+| **Leads (mode gelap)** | **Login (mode gelap)** |
+| ![Leads](docs/screenshots/leads-dark.jpg) | ![Login](docs/screenshots/login-dark.jpg) |
+
+## Fitur
+
+| Fitur | Keterangan |
+| --- | --- |
+| Login & hak akses | JWT, 3 role: **Admin** (kelola pengguna), **Manajer** (lihat semua data & laporan), **Sales** (hanya data miliknya) |
+| Dashboard | Pendapatan bulan ini, lead baru, tingkat konversi, nilai pipeline, grafik 6 bulan, peringkat sales, tagihan tertunda |
+| Leads | Daftar dengan pencarian, filter tahap & pemilik, paginasi, tambah/ubah/hapus |
+| Pipeline | Papan kanban 6 tahap (Baru → Dihubungi → Penawaran → Negosiasi → Deal / Gagal), drag & drop |
+| Konversi otomatis | Lead yang dipindah ke **Deal** otomatis menjadi pelanggan |
+| Pelanggan | Daftar + detail (info, riwayat lead, transaksi, riwayat komunikasi) |
+| Aktivitas | Catat telepon, email, meeting, catatan; tampil sebagai timeline |
+| Transaksi | Invoice bernomor otomatis, status Menunggu/Lunas/Jatuh tempo (otomatis) |
+| Pengguna | Admin menambah pengguna, mengubah role, menonaktifkan akun |
+| UI | Sidebar + topbar (pencarian, notifikasi tagihan, profil), mode gelap, responsif desktop/tablet/HP |
+
+## Tech stack
+
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, komponen gaya shadcn/ui (Radix UI), TanStack Query, React Hook Form + Zod, Recharts, React Router
+- **Backend:** NestJS 12 (TypeScript), Prisma 7 ORM, JWT, bcrypt, class-validator
+- **Database:** PostgreSQL
+- **Testing:** Vitest (backend & frontend), Testing Library
+
+Alasan pemilihan: lihat [docs/02-arsitektur.md](docs/02-arsitektur.md).
+
+## Menjalankan di laptop
+
+Prasyarat: Node.js 22+, PostgreSQL 15+.
+
+```bash
+# 1. Backend
+cd backend
+npm install
+copy .env.example .env      # lalu isi password PostgreSQL di DATABASE_URL
+npx prisma migrate dev      # membuat database & tabel
+npm run db:seed             # mengisi data contoh
+npm run start:dev           # API di http://localhost:3000/api
+
+# 2. Frontend (terminal baru)
+cd frontend
+npm install
+npm run dev                 # buka http://localhost:5173
+```
+
+### Akun demo
+
+Semua akun memakai password `password123`.
+
+| Role | Email |
+| --- | --- |
+| Admin | admin@nexcrm.id |
+| Manajer | manajer@nexcrm.id |
+| Sales | andi@nexcrm.id, sari@nexcrm.id, dian@nexcrm.id |
+
+## Testing
+
+```bash
+cd backend && npm test     # 11 test: login, aturan hak akses, perhitungan dashboard
+cd frontend && npm test    # 7 test: format Rupiah/tanggal, validasi form login
+```
+
+## Struktur folder
+
+```
+NexCRM/
+├── backend/          REST API (NestJS + Prisma)
+│   ├── prisma/       skema database, migrasi, data contoh
+│   └── src/          modul: auth, users, leads, customers, activities, transactions, dashboard
+├── frontend/         Aplikasi web (React + Vite)
+│   └── src/          components (UI), features (halaman), lib (API, format), context (auth)
+└── docs/             Penjelasan kode untuk belajar (Bahasa Indonesia)
+```
+
+## Dokumentasi belajar
+
+1. [Gambaran umum & cara kerja aplikasi](docs/01-gambaran-umum.md)
+2. [Arsitektur & alasan tech stack](docs/02-arsitektur.md)
+3. [Database & Prisma](docs/03-database.md)
+4. [Backend NestJS, file per file](docs/04-backend.md)
+5. [Frontend React, file per file](docs/05-frontend.md)
+6. [Alur fitur dari klik sampai database](docs/06-alur-fitur.md)
+7. [Testing & keamanan](docs/07-testing-keamanan.md)
+8. [Glosarium & latihan](docs/08-glosarium-latihan.md)
+
+## Endpoint API
+
+Semua endpoint diawali `/api` dan wajib header `Authorization: Bearer <token>` kecuali login dan health.
+
+| Method | Endpoint | Akses |
+| --- | --- | --- |
+| POST | `/auth/login` | publik |
+| GET | `/auth/me` | semua |
+| GET | `/dashboard/summary` | semua (Sales: data sendiri) |
+| GET/POST | `/leads` | semua |
+| GET | `/leads/board` | semua |
+| GET/PATCH/DELETE | `/leads/:id` | pemilik, Manajer, Admin |
+| PATCH | `/leads/:id/stage` | pemilik, Manajer, Admin |
+| GET/POST | `/customers`, GET/PATCH/DELETE `/customers/:id` | idem |
+| GET/POST | `/activities`, DELETE `/activities/:id` | idem |
+| GET/POST | `/transactions`, PATCH/DELETE `/transactions/:id` | idem |
+| GET | `/users` | Admin, Manajer |
+| GET | `/users/options` | semua |
+| POST, PATCH | `/users`, `/users/:id` | Admin |

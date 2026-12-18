@@ -1,0 +1,68 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuthUser } from '../common/decorators/current-user.decorator';
+import { assertOwner, canSeeAll } from '../common/utils/access';
+import { ActivityQueryDto, CreateActivityDto } from './dto/activity.dto';
+
+@Injectable()
+export class ActivitiesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(user: AuthUser, query: ActivityQueryDto) {
+    const where: Prisma.ActivityWhereInput = {
+      ...(canSeeAll(user) ? {} : { userId: user.id }),
+      ...(query.type ? { type: query.type } : {}),
+      ...(query.leadId ? { leadId: query.leadId } : {}),
+      ...(query.customerId ? { customerId: query.customerId } : {}),
+      ...(query.search ? { subject: { contains: query.search, mode: 'insensitive' } } : {}),
+    };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.activity.findMany({
+        where,
+        include: {
+          user: { select: { id: true, name: true } },
+          lead: { select: { id: true, name: true, company: true } },
+          customer: { select: { id: true, name: true, company: true } },
+        },
+        orderBy: { date: 'desc' },
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.activity.count({ where }),
+    ]);
+    return { items, total, page: query.page, pageSize: query.pageSize };
+  }
+
+  async create(user: AuthUser, dto: CreateActivityDto) {
+    if (!dto.leadId && !dto.customerId) {
+      throw new BadRequestException('Aktivitas harus terkait ke lead atau pelanggan');
+    }
+
+    // Pastikan user berhak atas lead/pelanggan yang dipilih.
+    if (dto.leadId) {
+      const lead = await this.prisma.lead.findUnique({ where: { id: dto.leadId } });
+      if (!lead) throw new NotFoundException('Lead tidak ditemukan');
+      assertOwner(user, lead.ownerId);
+    }
+    if (dto.customerId) {
+      const customer = await this.prisma.customer.findUnique({ where: { id: dto.customerId } });
+      if (!customer) throw new NotFoundException('Pelanggan tidak ditemukan');
+      assertOwner(user, customer.ownerId);
+    }
+
+    return this.prisma.activity.create({
+      data: { ...dto, date: dto.date ? new Date(dto.date) : new Date(), userId: user.id },
+      include: { user: { select: { id: true, name: true } } },
+    });
+  }
+
+  async remove(user: AuthUser, id: string) {
+    const activity = await this.prisma.activity.findUnique({ where: { id } });
+    if (!activity) throw new NotFoundException('Aktivitas tidak ditemukan');
+    assertOwner(user, activity.userId);
+    await this.prisma.activity.delete({ where: { id } });
+    return { success: true };
+  }
+}

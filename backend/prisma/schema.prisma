@@ -1,0 +1,145 @@
+// ============================================================
+// Skema database NexCRM
+// File ini adalah "denah" database. Prisma membacanya untuk:
+//  1. membuat tabel di PostgreSQL (lewat migration), dan
+//  2. membuat kode TypeScript (Prisma Client) untuk query yang aman tipe.
+// Penjelasan lengkap: docs/03-database.md
+// ============================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enum: daftar nilai yang diperbolehkan ----------
+
+enum Role {
+  ADMIN // mengatur pengguna, melihat semua data
+  MANAGER // melihat semua data dan laporan
+  SALES // hanya mengelola data miliknya sendiri
+}
+
+enum LeadStage {
+  NEW // Baru
+  CONTACTED // Dihubungi
+  PROPOSAL // Penawaran
+  NEGOTIATION // Negosiasi
+  WON // Deal
+  LOST // Gagal
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  NOTE
+}
+
+enum TransactionStatus {
+  PENDING // Menunggu pembayaran
+  PAID // Lunas
+  OVERDUE // Jatuh tempo
+}
+
+// ---------- Tabel ----------
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(SALES)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relasi: satu user punya banyak lead, pelanggan, dan aktivitas
+  leads      Lead[]
+  customers  Customer[]
+  activities Activity[]
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String // nama kontak
+  company   String?
+  email     String?
+  phone     String?
+  address   String?
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  leads        Lead[]
+  activities   Activity[]
+  transactions Transaction[]
+
+  @@index([ownerId])
+}
+
+model Lead {
+  id         String    @id @default(uuid())
+  name       String // nama calon pembeli
+  company    String?
+  email      String?
+  phone      String?
+  source     String? // contoh: Website, Referral, Pameran
+  value      Decimal   @default(0) @db.Decimal(15, 0) // perkiraan nilai deal (Rupiah)
+  stage      LeadStage @default(NEW)
+  notes      String?
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id])
+  // Terisi saat lead berhasil (WON) dan dijadikan pelanggan
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  closedAt   DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  activities Activity[]
+
+  @@index([ownerId])
+  @@index([stage])
+}
+
+model Activity {
+  id          String       @id @default(uuid())
+  type        ActivityType
+  subject     String
+  description String?
+  date        DateTime     @default(now())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  // Aktivitas bisa terkait ke lead, ke pelanggan, atau keduanya
+  leadId      String?
+  lead        Lead?        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  customerId  String?
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+
+  @@index([leadId])
+  @@index([customerId])
+}
+
+model Transaction {
+  id            String            @id @default(uuid())
+  invoiceNumber String            @unique
+  description   String?
+  amount        Decimal           @db.Decimal(15, 0)
+  status        TransactionStatus @default(PENDING)
+  dueDate       DateTime
+  paidAt        DateTime?
+  customerId    String
+  customer      Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+}
