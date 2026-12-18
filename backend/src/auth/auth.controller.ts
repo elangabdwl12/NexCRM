@@ -1,11 +1,11 @@
 import { Body, Controller, Get, HttpCode, Patch, Post, Res } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto.js';
 import { AUTH_COOKIE, authCookieOptions } from './auth.cookie.js';
 import { Public } from '../common/decorators/public.decorator.js';
+import { RateLimit } from '../common/guards/rate-limit.guard.js';
 import { DemoLocked } from '../common/guards/demo-mode.guard.js';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
 
@@ -21,11 +21,11 @@ export class AuthController {
   /**
    * Login: token disimpan di cookie httpOnly (tidak dikirim di body),
    * sehingga JavaScript di browser tidak pernah memegang token.
-   * @Throttle: maksimal 5 percobaan login per menit per IP (mencegah tebak password).
+   * @RateLimit: maksimal 5 percobaan login per menit per IP (mencegah tebak password).
    * passthrough: true → kita boleh mengatur cookie, tapi NestJS tetap mengirim nilai return.
    */
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @RateLimit({ limit: 5, ttl: 60_000 })
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
@@ -54,7 +54,7 @@ export class AuthController {
   }
 
   @DemoLocked()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @RateLimit({ limit: 5, ttl: 60_000 })
   @Patch('password')
   @HttpCode(200)
   async changePassword(
