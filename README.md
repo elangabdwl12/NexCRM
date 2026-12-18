@@ -100,6 +100,26 @@ NexCRM/
 7. [Testing & keamanan](docs/07-testing-keamanan.md)
 8. [Glosarium & latihan](docs/08-glosarium-latihan.md)
 
+## Cara proyek ini dibuat
+
+NexCRM saya bangun dengan pendekatan **AI-assisted development**: saya memakai Claude (AI dari Anthropic) sebagai partner coding, sementara keputusan dan arah proyek tetap di tangan saya.
+
+**Peran saya**
+- Menentukan masalah, target pengguna, dan daftar fitur (lead, pipeline, pelanggan, transaksi, laporan, hak akses per role).
+- Memilih tech stack dan standar desain (Modern SaaS, responsif, mode gelap).
+- Meninjau hasil di setiap tahap, mencoba aplikasinya, dan meminta perbaikan bila ada yang kurang, misalnya menambah halaman laporan, profil, dan keamanan setelah versi pertama.
+- Mempelajari kode dan alur sistemnya lewat dokumentasi di folder [`docs/`](docs/).
+
+**Peran AI**
+- Membantu merancang arsitektur, menulis kode backend dan frontend, membuat test, dan menyusun dokumentasi.
+- Commit yang dibantu AI ditandai dengan `Co-Authored-By: Claude`.
+
+**Yang saya pelajari**
+- Alur autentikasi JWT dengan cookie httpOnly dan pembatasan akses per role.
+- Desain database relasional dengan Prisma dan PostgreSQL.
+- Struktur modular NestJS (controller, service, guard) dan pengelolaan data di React dengan TanStack Query.
+- Pentingnya validasi input, rate limiting, dan pengujian otomatis.
+
 ## Endpoint API
 
 Semua endpoint diawali `/api` dan wajib login (cookie `nexcrm_token` dari browser, atau header `Authorization: Bearer <token>`) kecuali login, logout, dan health.
