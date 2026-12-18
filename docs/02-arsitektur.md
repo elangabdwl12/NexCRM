@@ -24,9 +24,9 @@ Pemisahan ini disebut arsitektur **client–server** dengan **REST API**. Keuntu
 Contoh: Sales membuka halaman Leads.
 
 1. `LeadsPage` memanggil `useQuery` → `api.get('/leads', {...})` di `frontend/src/lib/api.ts`.
-2. `api.ts` menambahkan header `Authorization: Bearer <token>` lalu mengirim `GET /api/leads`.
+2. `api.ts` mengirim `GET /api/leads`; browser otomatis menyertakan cookie login (`nexcrm_token`).
 3. Saat development, Vite meneruskan `/api` ke `localhost:3000` (proxy di `vite.config.ts`).
-4. Di NestJS, **AuthGuard** memeriksa token. Tidak valid → 401.
+4. Di NestJS, **ThrottlerGuard** membatasi jumlah request, lalu **AuthGuard** memeriksa token dan status user di database. Tidak valid → 401.
 5. **RolesGuard** memeriksa role jika endpoint diberi `@Roles(...)`.
 6. **ValidationPipe** memeriksa query (`page`, `search`, ...) sesuai `LeadQueryDto`.
 7. **LeadsController** menerima request dan memanggil `LeadsService.findAll(user, query)`.
@@ -47,7 +47,7 @@ Contoh: Sales membuka halaman Leads.
 | **NestJS** | Struktur modul/controller/service yang rapi seperti di perusahaan besar | Express polos |
 | **Prisma 7** | Query aman tipe, migrasi database otomatis | TypeORM, SQL mentah |
 | **PostgreSQL** | Database relasional andal dan gratis | MySQL |
-| **JWT** | Login stateless, cocok untuk API | Session cookie |
+| **JWT di cookie httpOnly** | Login stateless, token tidak bisa dibaca JavaScript | Session di server, token di localStorage |
 | **Vitest** | Satu test runner untuk backend dan frontend | Jest |
 
 > Catatan versi: NestJS 12 sudah berbentuk ES Module. Jest belum lancar memuatnya, jadi backend memakai Vitest. Ini contoh nyata keputusan teknis yang muncul saat development.
@@ -71,7 +71,9 @@ backend/src/
 ├── customers/              pelanggan
 ├── activities/             riwayat komunikasi
 ├── transactions/           invoice
-└── dashboard/              ringkasan & perhitungan laporan
+├── dashboard/              ringkasan dashboard
+├── reports/                laporan penjualan & ekspor CSV
+└── config/                 validasi .env
 ```
 
 Setiap modul fitur punya pola yang sama:

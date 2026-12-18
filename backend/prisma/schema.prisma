@@ -55,6 +55,8 @@ model User {
   passwordHash String
   role         Role     @default(SALES)
   isActive     Boolean  @default(true)
+  // Diisi saat password diganti. Token yang dibuat SEBELUM waktu ini otomatis tidak berlaku.
+  passwordChangedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

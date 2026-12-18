@@ -9,11 +9,11 @@ import { AuthService } from './auth.service';
  */
 describe('AuthService', () => {
   const jwt = new JwtService({ secret: 'test-secret' });
-  let prisma: { user: { findUnique: ReturnType<typeof vi.fn> } };
+  let prisma: { user: { findUnique: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> } };
   let service: AuthService;
 
   beforeEach(async () => {
-    prisma = { user: { findUnique: vi.fn() } };
+    prisma = { user: { findUnique: vi.fn(), update: vi.fn() } };
     service = new AuthService(prisma as never, jwt);
   });
 
@@ -62,5 +62,34 @@ describe('AuthService', () => {
     await expect(service.login({ email: 'sari@nexcrm.id', password: 'rahasia123' })).rejects.toThrow(
       UnauthorizedException,
     );
+  });
+
+  describe('ganti password', () => {
+    const stored = async () => ({
+      id: 'u1', name: 'Sari', email: 'sari@nexcrm.id', role: 'SALES',
+      passwordHash: await bcrypt.hash('lama1234', 4),
+    });
+
+    it('menolak jika password lama salah', async () => {
+      prisma.user.findUnique.mockResolvedValue(await stored());
+      await expect(service.changePassword('u1', { currentPassword: 'salah123', newPassword: 'baru12345' })).rejects.toThrow(
+        'Password lama salah',
+      );
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('menyimpan hash baru, mencatat waktu ganti, dan memberi token baru', async () => {
+      const user = await stored();
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.user.update.mockImplementation(async ({ data }) => ({ ...user, ...data }));
+
+      const token = await service.changePassword('u1', { currentPassword: 'lama1234', newPassword: 'baru12345' });
+
+      const data = prisma.user.update.mock.calls[0]![0].data;
+      expect(await bcrypt.compare('baru12345', data.passwordHash)).toBe(true);
+      expect(data.passwordChangedAt.getMilliseconds()).toBe(0);
+      // Token baru tetap sah: dibuat di detik yang sama atau setelah passwordChangedAt
+      expect(jwt.verify(token).iat * 1000).toBeGreaterThanOrEqual(data.passwordChangedAt.getTime());
+    });
   });
 });

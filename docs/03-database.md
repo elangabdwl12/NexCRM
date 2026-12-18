@@ -38,6 +38,10 @@ Poin penting:
 - **`onDelete: Cascade`**: jika pelanggan dihapus, transaksi dan aktivitasnya ikut terhapus. `SetNull` pada `Lead.customer` berarti lead tetap ada tetapi tautannya dikosongkan.
 - **`@@index`**: mempercepat query `WHERE ownerId = ...` yang sangat sering dipakai.
 
+## Kolom keamanan di `User`
+
+`passwordChangedAt` diisi saat password diganti. Token login yang dibuat sebelum waktu itu otomatis ditolak oleh AuthGuard, sehingga sesi di perangkat lain ikut keluar.
+
 ## Migrasi
 
 Migrasi = riwayat perubahan struktur database dalam bentuk file SQL (`prisma/migrations/`).

@@ -1,6 +1,10 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
+import { AUTH_COOKIE, authCookieOptions } from './auth.cookie';
 import { Public } from '../common/decorators/public.decorator';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -13,15 +17,50 @@ import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorat
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  /**
+   * Login: token disimpan di cookie httpOnly (tidak dikirim di body),
+   * sehingga JavaScript di browser tidak pernah memegang token.
+   * @Throttle: maksimal 5 percobaan login per menit per IP (mencegah tebak password).
+   * passthrough: true → kita boleh mengatur cookie, tapi NestJS tetap mengirim nilai return.
+   */
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+    const { accessToken, user } = await this.auth.login(dto);
+    res.cookie(AUTH_COOKIE, accessToken, authCookieOptions());
+    return { user };
+  }
+
+  @Public()
+  @Post('logout')
+  @HttpCode(204)
+  logout(@Res({ passthrough: true }) res: Response) {
+    const { maxAge: _maxAge, ...options } = authCookieOptions();
+    res.clearCookie(AUTH_COOKIE, options);
   }
 
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user.id);
+  }
+
+  @Patch('profile')
+  updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateProfile(user.id, dto);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Patch('password')
+  @HttpCode(200)
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const token = await this.auth.changePassword(user.id, dto);
+    res.cookie(AUTH_COOKIE, token, authCookieOptions());
+    return { message: 'Password berhasil diganti' };
   }
 }

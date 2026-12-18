@@ -144,7 +144,11 @@ export function UsersPage() {
 const schema = z.object({
   name: z.string().trim().min(2, 'Nama minimal 2 karakter'),
   email: z.string().trim().email('Format email tidak valid'),
-  password: z.string().min(8, 'Password minimal 8 karakter'),
+  password: z
+    .string()
+    .min(8, 'Password minimal 8 karakter')
+    .regex(/[A-Za-z]/, 'Password harus mengandung huruf')
+    .regex(/\d/, 'Password harus mengandung angka'),
   role: z.enum(['ADMIN', 'MANAGER', 'SALES']),
 });
 type FormValues = z.infer<typeof schema>;

@@ -1,4 +1,5 @@
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Matches, MinLength } from 'class-validator';
+import { PASSWORD_MESSAGE, PASSWORD_RULE } from '../../auth/dto/profile.dto';
 import { Role } from '../../generated/prisma/client';
 
 export class CreateUserDto {
@@ -10,7 +11,7 @@ export class CreateUserDto {
   email!: string;
 
   @IsString()
-  @MinLength(8, { message: 'Password minimal 8 karakter' })
+  @Matches(PASSWORD_RULE, { message: PASSWORD_MESSAGE })
   password!: string;
 
   @IsEnum(Role, { message: 'Role harus ADMIN, MANAGER, atau SALES' })
@@ -33,6 +34,6 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  @MinLength(8, { message: 'Password minimal 8 karakter' })
+  @Matches(PASSWORD_RULE, { message: PASSWORD_MESSAGE })
   password?: string;
 }

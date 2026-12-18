@@ -10,6 +10,8 @@ import { CustomerDetailPage } from '@/features/customers/customer-detail-page';
 import { ActivitiesPage } from '@/features/activities/activities-page';
 import { TransactionsPage } from '@/features/transactions/transactions-page';
 import { UsersPage } from '@/features/users/users-page';
+import { ReportsPage } from '@/features/reports/reports-page';
+import { ProfilePage } from '@/features/profile/profile-page';
 
 /** Daftar halaman (routing). Halaman di dalam AppLayout wajib login. */
 export default function App() {
@@ -25,7 +27,9 @@ export default function App() {
         <Route path="customers/:id" element={<CustomerDetailPage />} />
         <Route path="activities" element={<ActivitiesPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
         <Route path="users" element={<UsersPage />} />
+        <Route path="profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

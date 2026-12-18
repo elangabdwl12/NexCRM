@@ -1,6 +1,9 @@
 import 'dotenv/config';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 
@@ -9,13 +12,22 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
  * Jalankan dengan: npm run start:dev
  */
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Helmet menambahkan header keamanan HTTP (misal mencegah halaman dimuat di iframe situs lain).
+  app.use(helmet());
+  // cookie-parser membaca cookie (token login) dari request.
+  app.use(cookieParser());
+  // Saat di-deploy di belakang proxy (Render/Railway), IP asli pengguna ada di header X-Forwarded-For.
+  // Dibutuhkan agar rate limiting menghitung per pengguna, bukan per proxy.
+  app.set('trust proxy', 1);
 
   // Semua endpoint diawali /api, contoh: /api/leads
   app.setGlobalPrefix('api');
 
   // CORS: izinkan frontend (localhost:5173) memanggil API ini.
-  app.enableCors({ origin: process.env.FRONTEND_URL ?? 'http://localhost:5173' });
+  // credentials: true → browser boleh mengirim cookie ke API.
+  app.enableCors({ origin: process.env.FRONTEND_URL ?? 'http://localhost:5173', credentials: true });
 
   // Validasi input otomatis untuk semua DTO.
   app.useGlobalPipes(

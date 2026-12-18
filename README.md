@@ -9,6 +9,8 @@ CRM (Customer Relationship Management) untuk tim penjualan: kelola **lead** (pro
 | Dashboard | Pipeline kanban |
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.jpg) | ![Pipeline](docs/screenshots/pipeline.jpg) |
+| **Laporan penjualan** | **Profil & ganti password** |
+| ![Laporan](docs/screenshots/reports.jpg) | ![Profil](docs/screenshots/profile.jpg) |
 | **Leads (mode gelap)** | **Login (mode gelap)** |
 | ![Leads](docs/screenshots/leads-dark.jpg) | ![Login](docs/screenshots/login-dark.jpg) |
 
@@ -24,7 +26,10 @@ CRM (Customer Relationship Management) untuk tim penjualan: kelola **lead** (pro
 | Pelanggan | Daftar + detail (info, riwayat lead, transaksi, riwayat komunikasi) |
 | Aktivitas | Catat telepon, email, meeting, catatan; tampil sebagai timeline |
 | Transaksi | Invoice bernomor otomatis, status Menunggu/Lunas/Jatuh tempo (otomatis) |
+| Laporan penjualan | Filter periode (bulan ini, bulan lalu, 3 bulan, tahun ini, atau tanggal bebas) dan per sales; tren pendapatan, performa tiap sales, sumber lead, pelanggan teratas; ekspor CSV untuk Excel |
 | Pengguna | Admin menambah pengguna, mengubah role, menonaktifkan akun |
+| Profil | Ubah nama dan ganti password (sesi di perangkat lain otomatis keluar) |
+| Keamanan | Token di cookie httpOnly, batas 5x percobaan login per menit, header keamanan (helmet), validasi konfigurasi .env |
 | UI | Sidebar + topbar (pencarian, notifikasi tagihan, profil), mode gelap, responsif desktop/tablet/HP |
 
 ## Tech stack
@@ -44,7 +49,7 @@ Prasyarat: Node.js 22+, PostgreSQL 15+.
 # 1. Backend
 cd backend
 npm install
-copy .env.example .env      # lalu isi password PostgreSQL di DATABASE_URL
+copy .env.example .env      # isi password PostgreSQL di DATABASE_URL dan JWT_SECRET acak
 npx prisma migrate dev      # membuat database & tabel
 npm run db:seed             # mengisi data contoh
 npm run start:dev           # API di http://localhost:3000/api
@@ -68,8 +73,8 @@ Semua akun memakai password `password123`.
 ## Testing
 
 ```bash
-cd backend && npm test     # 11 test: login, aturan hak akses, perhitungan dashboard
-cd frontend && npm test    # 7 test: format Rupiah/tanggal, validasi form login
+cd backend && npm test     # 21 test: login, ganti password, hak akses, dashboard, laporan & CSV, validasi .env
+cd frontend && npm test    # 15 test: format, validasi login & password, pilihan periode laporan
 ```
 
 ## Struktur folder
@@ -97,12 +102,15 @@ NexCRM/
 
 ## Endpoint API
 
-Semua endpoint diawali `/api` dan wajib header `Authorization: Bearer <token>` kecuali login dan health.
+Semua endpoint diawali `/api` dan wajib login (cookie `nexcrm_token` dari browser, atau header `Authorization: Bearer <token>`) kecuali login, logout, dan health.
 
 | Method | Endpoint | Akses |
 | --- | --- | --- |
 | POST | `/auth/login` | publik |
+| POST | `/auth/logout` | publik |
 | GET | `/auth/me` | semua |
+| PATCH | `/auth/profile`, `/auth/password` | semua (akun sendiri) |
+| GET | `/reports/sales`, `/reports/sales/export` | semua (Sales: data sendiri) |
 | GET | `/dashboard/summary` | semua (Sales: data sendiri) |
 | GET/POST | `/leads` | semua |
 | GET | `/leads/board` | semua |

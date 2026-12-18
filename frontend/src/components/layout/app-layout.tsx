@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BarChart3,
   Bell,
   CalendarClock,
   KanbanSquare,
@@ -15,6 +16,7 @@ import {
   Sun,
   Target,
   UserCog,
+  UserRound,
   Users,
   X,
 } from 'lucide-react';
@@ -44,6 +46,7 @@ const NAV: { to: string; label: string; icon: React.ElementType; roles?: Role[] 
   { to: '/customers', label: 'Pelanggan', icon: Users },
   { to: '/activities', label: 'Aktivitas', icon: CalendarClock },
   { to: '/transactions', label: 'Transaksi', icon: Receipt },
+  { to: '/reports', label: 'Laporan', icon: BarChart3 },
   { to: '/users', label: 'Pengguna', icon: UserCog, roles: ['ADMIN', 'MANAGER'] },
 ];
 
@@ -220,9 +223,12 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
               <div className="text-xs text-muted-foreground">{user!.email}</div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate('/profile')}>
+              <UserRound /> Profil saya
+            </DropdownMenuItem>
             <DropdownMenuItem
-              onSelect={() => {
-                logout();
+              onSelect={async () => {
+                await logout();
                 navigate('/login');
               }}
             >

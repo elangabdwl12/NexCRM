@@ -17,13 +17,14 @@ Urutan ini penting: `AuthProvider` memakai `useQueryClient` (untuk mengosongkan 
 - `/login` berdiri sendiri.
 - Halaman lain berada di dalam `<Route element={<AppLayout />}>`. `AppLayout` memeriksa login: belum login → `<Navigate to="/login" />`. Halaman aktif dirender di `<Outlet />`.
 
-## Login & token: `context/auth.tsx` dan `lib/api.ts`
+## Login & sesi: `context/auth.tsx` dan `lib/api.ts`
 
-1. `login()` memanggil `POST /auth/login`, menyimpan token di `localStorage`, dan menyimpan user di state.
-2. Saat aplikasi dibuka ulang, `AuthProvider` membaca token lalu memanggil `GET /auth/me` untuk memulihkan user.
-3. `api.ts` menambahkan header `Authorization` di setiap request.
-4. Jika server menjawab **401** (token kadaluarsa), `api.ts` menghapus token dan mengirim event `nexcrm:logout` → user dikembalikan ke halaman login.
-5. `hasRole('ADMIN', 'MANAGER')` dipakai untuk menyembunyikan menu/tombol. Ini hanya kenyamanan tampilan; pengamanan sebenarnya ada di backend.
+1. `login()` memanggil `POST /auth/login`. Server membalas data user dan menyimpan token di **cookie httpOnly**. Frontend tidak pernah memegang token.
+2. `api.ts` memakai `credentials: 'include'` sehingga browser otomatis mengirim cookie di setiap request.
+3. Saat aplikasi dibuka ulang, `AuthProvider` memanggil `GET /auth/me`. Jika cookie masih sah, user dipulihkan; jika tidak, tampil halaman login.
+4. Jika server menjawab **401** (sesi habis atau password diganti di perangkat lain), `api.ts` mengirim event `nexcrm:logout` dan user dikembalikan ke halaman login.
+5. `logout()` memanggil `POST /auth/logout` agar server menghapus cookie.
+6. `hasRole('ADMIN', 'MANAGER')` dipakai untuk menyembunyikan menu/tombol. Ini hanya kenyamanan tampilan; pengamanan sebenarnya ada di backend.
 
 ## Mengambil data: TanStack Query
 
@@ -80,6 +81,17 @@ const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zo
 - `clean()` di `api.ts` membuang isian kosong agar tidak dikirim sebagai `""`.
 
 Validasi ada di **dua tempat**: frontend (cepat, ramah pengguna) dan backend (wajib, karena request bisa dikirim tanpa lewat tampilan).
+
+## Halaman Laporan: `features/reports/`
+
+- `report-presets.ts` menghitung tanggal untuk pilihan cepat (bulan ini, bulan lalu, 3 bulan, tahun ini). Dipisah sebagai fungsi murni agar bisa dites.
+- Filter (`from`, `to`, `ownerId`) dimasukkan ke `queryKey`, jadi setiap filter berubah laporan diambil ulang otomatis.
+- Tombol **Ekspor CSV** memanggil `api.download()`: file diambil sebagai *blob*, lalu dibuat link sementara untuk memicu unduhan browser.
+
+## Halaman Profil: `features/profile/`
+
+- Form nama memanggil `PATCH /auth/profile`, lalu `setUser()` memperbarui nama di topbar tanpa reload.
+- Form ganti password memakai `.refine()` dari Zod untuk validasi antar-kolom (konfirmasi harus sama, password baru harus berbeda).
 
 ## Styling: Tailwind + design token
 

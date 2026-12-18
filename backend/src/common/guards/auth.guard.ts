@@ -4,19 +4,26 @@ import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { AuthUser } from '../decorators/current-user.decorator';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AUTH_COOKIE } from '../../auth/auth.cookie';
 
 /**
  * Guard = "satpam" yang dijalankan SEBELUM controller.
- * AuthGuard memeriksa header `Authorization: Bearer <token>`.
- * Jika token valid, data user ditempel ke request.user.
  * Dipasang global di app.module.ts, jadi semua endpoint terlindungi
  * kecuali yang diberi @Public().
+ *
+ * Langkah pemeriksaan:
+ * 1. Ambil token dari cookie httpOnly (browser) atau header Authorization: Bearer (alat seperti Postman).
+ * 2. Periksa tanda tangan dan masa berlaku token.
+ * 3. Cek user di database: masih aktif? password diganti setelah token dibuat?
+ *    Role juga diambil dari database, jadi perubahan role oleh Admin langsung berlaku.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -27,17 +34,33 @@ export class AuthGuard implements CanActivate {
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<Request & { user?: AuthUser }>();
-    const [type, token] = request.headers.authorization?.split(' ') ?? [];
-    if (type !== 'Bearer' || !token) {
-      throw new UnauthorizedException('Silakan login terlebih dahulu');
-    }
+    const token = this.extractToken(request);
+    if (!token) throw new UnauthorizedException('Silakan login terlebih dahulu');
 
+    let payload: { sub: string; iat: number };
     try {
-      const payload = await this.jwt.verifyAsync<AuthUser & { sub: string }>(token);
-      request.user = { id: payload.sub, email: payload.email, name: payload.name, role: payload.role };
-      return true;
+      payload = await this.jwt.verifyAsync(token);
     } catch {
       throw new UnauthorizedException('Sesi tidak valid atau sudah berakhir');
     }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, email: true, name: true, role: true, isActive: true, passwordChangedAt: true },
+    });
+    if (!user || !user.isActive) throw new UnauthorizedException('Akun tidak aktif');
+    if (user.passwordChangedAt && payload.iat * 1000 < user.passwordChangedAt.getTime()) {
+      throw new UnauthorizedException('Password sudah diganti, silakan login ulang');
+    }
+
+    request.user = { id: user.id, email: user.email, name: user.name, role: user.role };
+    return true;
+  }
+
+  private extractToken(request: Request): string | undefined {
+    const fromCookie = request.cookies?.[AUTH_COOKIE] as string | undefined;
+    if (fromCookie) return fromCookie;
+    const [type, token] = request.headers.authorization?.split(' ') ?? [];
+    return type === 'Bearer' ? token : undefined;
   }
 }

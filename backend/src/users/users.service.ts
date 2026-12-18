@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { passwordChangedNow } from '../auth/auth.service';
 import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
 
 // Kolom yang aman dikirim ke frontend (passwordHash TIDAK pernah dikirim).
@@ -53,7 +54,8 @@ export class UsersService {
     const { password, ...rest } = dto;
     return this.prisma.user.update({
       where: { id },
-      data: { ...rest, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) },
+      data: { ...rest, // Reset password oleh Admin juga membatalkan semua sesi lama pengguna tersebut.
+        ...(password ? { passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: passwordChangedNow() } : {}) },
       select: publicFields,
     });
   }

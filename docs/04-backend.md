@@ -88,6 +88,25 @@ Polanya sama dengan leads. Hal khusus:
 - `dashboard.utils.ts`: fungsi perhitungan **murni** (tanpa database): persentase perubahan, tingkat konversi, pengelompokan per bulan. Dipisah agar mudah dites.
 - `dashboard.service.ts`: menjalankan beberapa query paralel dengan `Promise.all`, lalu merangkum KPI, grafik 6 bulan, pipeline per tahap, peringkat sales (hanya Admin/Manajer), aktivitas terbaru, dan tagihan tertunda.
 
+## `reports/`: laporan penjualan
+
+- `reports.utils.ts` (fungsi murni, dites):
+  - `parseRange` mengubah `?from=&to=` menjadi rentang tanggal, default bulan ini, maksimal 1 tahun.
+  - `previousRange` membuat periode pembanding dengan panjang yang sama (untuk persentase naik/turun).
+  - `buildTrend` mengelompokkan pendapatan per hari (rentang sampai 62 hari) atau per bulan, lengkap dengan nilai 0 untuk hari kosong.
+  - `toCsv` membuat CSV yang aman dibuka di Excel.
+- `reports.service.ts` menjalankan 6 query paralel, lalu menghitung ringkasan, performa per sales, sumber lead, dan pelanggan teratas. Perhatikan dua definisi berbeda: **lead baru** dihitung dari `createdAt`, sedangkan **konversi** dari lead yang *ditutup* (`closedAt`) pada periode tersebut.
+- `reports.controller.ts` untuk ekspor memakai `@Res()` dan header `Content-Disposition: attachment` agar browser mengunduh file.
+
+## Keamanan tambahan
+
+- **Cookie httpOnly** (`auth/auth.cookie.ts`): login menyimpan token di cookie, bukan di body respons.
+- **AuthGuard** membaca token dari cookie (atau header Bearer), lalu mengecek user di database: masih aktif? password diganti setelah token dibuat? Role juga diambil dari database.
+- **Rate limiting** (`@nestjs/throttler`): `@Throttle(...)` di endpoint login dan ganti password.
+- **helmet** dan **cookie-parser** dipasang di `main.ts`.
+- **Validasi .env** (`config/env.ts`) dijalankan oleh `ConfigModule.forRoot({ validate })`.
+- **Ganti password** (`AuthService.changePassword`) mengisi `passwordChangedAt`, sehingga token lama di perangkat lain otomatis ditolak.
+
 ## Format error API
 
 Semua error berbentuk:
@@ -103,5 +122,6 @@ Semua error berbentuk:
 | 403 | Login, tetapi tidak berhak |
 | 404 | Data tidak ditemukan |
 | 409 | Data duplikat |
+| 429 | Terlalu banyak percobaan (rate limit) |
 
 Lanjut ke [5. Frontend](05-frontend.md).

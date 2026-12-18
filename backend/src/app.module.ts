@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { validateEnv } from './config/env';
+import { ReportsModule } from './reports/reports.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
@@ -21,13 +24,17 @@ import { HealthController } from './health.controller';
  */
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    // Rate limiting: maksimal 120 request per menit per IP (login punya batas lebih ketat).
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+      errorMessage: 'Terlalu banyak permintaan, coba lagi dalam 1 menit',
+    }),
     JwtModule.registerAsync({
       global: true,
       useFactory: () => {
         const secret = process.env.JWT_SECRET;
-        if (!secret) throw new Error('JWT_SECRET belum diisi di file .env');
-        return { secret, signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? '1d') as never } };
+        return { secret: secret!, signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? '1d') as never } };
       },
     }),
     PrismaModule,
@@ -38,10 +45,12 @@ import { HealthController } from './health.controller';
     ActivitiesModule,
     TransactionsModule,
     DashboardModule,
+    ReportsModule,
   ],
   controllers: [HealthController],
   providers: [
-    // Urutan penting: cek login dulu (AuthGuard), baru cek role (RolesGuard).
+    // Urutan penting: batasi jumlah request, cek login (AuthGuard), lalu cek role (RolesGuard).
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

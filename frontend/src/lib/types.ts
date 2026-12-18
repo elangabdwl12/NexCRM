@@ -105,3 +105,31 @@ export interface DashboardSummary {
   recentActivities: Activity[];
   dueInvoices: Transaction[];
 }
+
+export interface SalesReport {
+  range: { from: string; to: string };
+  summary: {
+    revenue: number;
+    revenueChange: number | null;
+    paidInvoices: number;
+    averageInvoice: number;
+    newLeads: number;
+    won: number;
+    lost: number;
+    wonValue: number;
+    conversionRate: number;
+  };
+  trend: { granularity: 'day' | 'month'; points: { period: string; revenue: number }[] };
+  bySales: {
+    id: string;
+    name: string;
+    revenue: number;
+    won: number;
+    lost: number;
+    conversionRate: number;
+    newLeads: number;
+    activities: number;
+  }[];
+  bySource: { source: string; leads: number; won: number; value: number; conversionRate: number }[];
+  topCustomers: { id: string; name: string; revenue: number; invoices: number }[];
+}

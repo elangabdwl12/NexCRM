@@ -1,8 +1,19 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
+
+const profileFields = { id: true, name: true, email: true, role: true, isActive: true, createdAt: true };
+
+/**
+ * Waktu "password diganti" dibulatkan ke detik, karena waktu pembuatan token (iat)
+ * di JWT juga dalam detik. Dengan begitu token baru yang dibuat di detik yang sama tetap sah.
+ */
+export function passwordChangedNow() {
+  return new Date(Math.floor(Date.now() / 1000) * 1000);
+}
 
 @Injectable()
 export class AuthService {
@@ -27,21 +38,47 @@ export class AuthService {
     const match = await bcrypt.compare(dto.password, user.passwordHash);
     if (!match) throw invalid;
 
-    const payload = { sub: user.id, email: user.email, name: user.name, role: user.role };
-    const accessToken = await this.jwt.signAsync(payload);
-
     return {
-      accessToken,
+      accessToken: await this.signToken(user),
       user: { id: user.id, name: user.name, email: user.email, role: user.role },
     };
   }
 
+  signToken(user: { id: string; email: string; name: string; role: string }) {
+    return this.jwt.signAsync({ sub: user.id, email: user.email, name: user.name, role: user.role });
+  }
+
   async me(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, name: true, email: true, role: true, isActive: true },
-    });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: profileFields });
     if (!user || !user.isActive) throw new UnauthorizedException();
     return user;
+  }
+
+  updateProfile(userId: string, dto: UpdateProfileDto) {
+    return this.prisma.user.update({ where: { id: userId }, data: { name: dto.name.trim() }, select: profileFields });
+  }
+
+  /**
+   * Ganti password:
+   * - password lama wajib benar (mencegah orang lain mengganti password
+   *   jika laptop ditinggal dalam keadaan login),
+   * - passwordChangedAt diisi, sehingga semua token lama (sesi di perangkat lain) tidak berlaku lagi.
+   * Mengembalikan token baru agar sesi saat ini tetap login.
+   */
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException();
+
+    const match = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!match) throw new BadRequestException('Password lama salah');
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('Password baru harus berbeda dari password lama');
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await bcrypt.hash(dto.newPassword, 10), passwordChangedAt: passwordChangedNow() },
+    });
+    return this.signToken(updated);
   }
 }
