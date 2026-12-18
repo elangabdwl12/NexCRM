@@ -3,6 +3,21 @@
   "framework": null,
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "public",
-  "functions": { "api/index.js": { "includeFiles": "dist/**" } },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "dist/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/reset-demo",
+      "schedule": "0 20 * * *"
+    }
+  ]
 }

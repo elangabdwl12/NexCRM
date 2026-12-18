@@ -16,7 +16,7 @@ Login dengan salah satu akun demo (password: `password123`), atau klik tombol ak
 | Manajer | `manajer@nexcrm.id` |
 | Sales | `andi@nexcrm.id` |
 
-Catatan demo: ganti password, ubah profil, dan kelola pengguna dikunci agar akun demo tetap bisa dipakai semua pengunjung. Hosting: frontend & backend di **Vercel** (serverless), database **PostgreSQL di Neon**.
+Catatan demo: silakan tambah atau ubah data; semua data demo **di-reset otomatis setiap hari pukul 03.00 WIB** (Vercel Cron). Ganti password, ubah profil, dan kelola pengguna dikunci agar akun demo tetap bisa dipakai semua pengunjung. Hosting: frontend & backend di **Vercel** (serverless), database **PostgreSQL di Neon**.
 
 ## Tampilan
 
