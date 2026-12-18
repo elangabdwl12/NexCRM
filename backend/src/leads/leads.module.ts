@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { LeadsController } from './leads.controller';
-import { LeadsService } from './leads.service';
+import { LeadsController } from './leads.controller.js';
+import { LeadsService } from './leads.service.js';
 
 @Module({
   controllers: [LeadsController],

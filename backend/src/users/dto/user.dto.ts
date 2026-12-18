@@ -1,6 +1,6 @@
 import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Matches, MinLength } from 'class-validator';
-import { PASSWORD_MESSAGE, PASSWORD_RULE } from '../../auth/dto/profile.dto';
-import { Role } from '../../generated/prisma/client';
+import { PASSWORD_MESSAGE, PASSWORD_RULE } from '../../auth/dto/profile.dto.js';
+import { Role } from '../../generated/prisma/client.js';
 
 export class CreateUserDto {
   @IsString()

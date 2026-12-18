@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { CustomersService } from './customers.service';
-import { CreateCustomerDto, CustomerQueryDto, UpdateCustomerDto } from './dto/customer.dto';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { CustomersService } from './customers.service.js';
+import { CreateCustomerDto, CustomerQueryDto, UpdateCustomerDto } from './dto/customer.dto.js';
 
 @Controller('customers')
 export class CustomersController {

@@ -3,19 +3,19 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { validateEnv } from './config/env';
-import { ReportsModule } from './reports/reports.module';
-import { PrismaModule } from './prisma/prisma.module';
-import { AuthModule } from './auth/auth.module';
-import { UsersModule } from './users/users.module';
-import { LeadsModule } from './leads/leads.module';
-import { CustomersModule } from './customers/customers.module';
-import { ActivitiesModule } from './activities/activities.module';
-import { TransactionsModule } from './transactions/transactions.module';
-import { DashboardModule } from './dashboard/dashboard.module';
-import { AuthGuard } from './common/guards/auth.guard';
-import { RolesGuard } from './common/guards/roles.guard';
-import { HealthController } from './health.controller';
+import { validateEnv } from './config/env.js';
+import { ReportsModule } from './reports/reports.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { UsersModule } from './users/users.module.js';
+import { LeadsModule } from './leads/leads.module.js';
+import { CustomersModule } from './customers/customers.module.js';
+import { ActivitiesModule } from './activities/activities.module.js';
+import { TransactionsModule } from './transactions/transactions.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
+import { AuthGuard } from './common/guards/auth.guard.js';
+import { RolesGuard } from './common/guards/roles.guard.js';
+import { HealthController } from './health.controller.js';
 
 /**
  * AppModule = modul induk yang merangkai semua modul fitur.

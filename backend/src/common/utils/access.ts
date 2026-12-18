@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
-import { Role } from '../../generated/prisma/client';
-import { AuthUser } from '../decorators/current-user.decorator';
+import { Role } from '../../generated/prisma/client.js';
+import { AuthUser } from '../decorators/current-user.decorator.js';
 
 /**
  * Aturan hak akses data (dipakai di semua service):

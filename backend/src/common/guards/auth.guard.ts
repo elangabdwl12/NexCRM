@@ -2,10 +2,10 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
-import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { AuthUser } from '../decorators/current-user.decorator';
-import { PrismaService } from '../../prisma/prisma.service';
-import { AUTH_COOKIE } from '../../auth/auth.cookie';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import { AuthUser } from '../decorators/current-user.decorator.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { AUTH_COOKIE } from '../../auth/auth.cookie.js';
 
 /**
  * Guard = "satpam" yang dijalankan SEBELUM controller.

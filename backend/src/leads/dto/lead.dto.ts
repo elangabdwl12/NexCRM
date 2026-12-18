@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsEmail, IsEnum, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { LeadStage } from '../../generated/prisma/client';
-import { ListQueryDto } from '../../common/dto/pagination.dto';
+import { LeadStage } from '../../generated/prisma/client.js';
+import { ListQueryDto } from '../../common/dto/pagination.dto.js';
 
 export class CreateLeadDto {
   @IsString()

@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto } from './dto/login.dto';
-import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { LoginDto } from './dto/login.dto.js';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto.js';
 
 const profileFields = { id: true, name: true, email: true, role: true, isActive: true, createdAt: true };
 

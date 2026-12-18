@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { Role } from '../../generated/prisma/client';
+import { Role } from '../../generated/prisma/client.js';
 
 /** Data user yang disimpan di dalam token JWT. */
 export interface AuthUser {

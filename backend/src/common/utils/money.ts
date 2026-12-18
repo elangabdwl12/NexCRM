@@ -1,4 +1,4 @@
-import { Prisma } from '../../generated/prisma/client';
+import { Prisma } from '../../generated/prisma/client.js';
 
 /**
  * Kolom uang memakai tipe Decimal agar tidak ada error pembulatan

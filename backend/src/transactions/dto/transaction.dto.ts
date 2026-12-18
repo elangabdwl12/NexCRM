@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
-import { TransactionStatus } from '../../generated/prisma/client';
-import { ListQueryDto } from '../../common/dto/pagination.dto';
+import { TransactionStatus } from '../../generated/prisma/client.js';
+import { ListQueryDto } from '../../common/dto/pagination.dto.js';
 
 export class CreateTransactionDto {
   @IsUUID('all', { message: 'Pelanggan wajib dipilih' })

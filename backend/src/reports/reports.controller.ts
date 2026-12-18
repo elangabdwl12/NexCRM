@@ -1,8 +1,8 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { ReportsService } from './reports.service';
-import { ReportQueryDto } from './dto/report-query.dto';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { ReportsService } from './reports.service.js';
+import { ReportQueryDto } from './dto/report-query.dto.js';
 
 /**
  * GET /api/reports/sales         ringkasan laporan (JSON)

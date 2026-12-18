@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Role } from '../../generated/prisma/client';
-import { ROLES_KEY } from '../decorators/roles.decorator';
+import { Role } from '../../generated/prisma/client.js';
+import { ROLES_KEY } from '../decorators/roles.decorator.js';
 
 /**
  * RolesGuard berjalan setelah AuthGuard.

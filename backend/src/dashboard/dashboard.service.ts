@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { LeadStage, TransactionStatus } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuthUser } from '../common/decorators/current-user.decorator';
-import { canSeeAll, ownerFilter } from '../common/utils/access';
-import { toNumber } from '../common/utils/money';
-import { conversionRate, groupByMonth, percentChange, startOfMonth } from './dashboard.utils';
+import { LeadStage, TransactionStatus } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { AuthUser } from '../common/decorators/current-user.decorator.js';
+import { canSeeAll, ownerFilter } from '../common/utils/access.js';
+import { toNumber } from '../common/utils/money.js';
+import { conversionRate, groupByMonth, percentChange, startOfMonth } from './dashboard.utils.js';
 
 @Injectable()
 export class DashboardService {

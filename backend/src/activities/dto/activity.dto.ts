@@ -1,6 +1,6 @@
 import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { ActivityType } from '../../generated/prisma/client';
-import { ListQueryDto } from '../../common/dto/pagination.dto';
+import { ActivityType } from '../../generated/prisma/client.js';
+import { ListQueryDto } from '../../common/dto/pagination.dto.js';
 
 export class CreateActivityDto {
   @IsEnum(ActivityType, { message: 'Jenis aktivitas tidak valid' })

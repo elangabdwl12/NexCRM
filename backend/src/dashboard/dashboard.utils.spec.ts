@@ -1,4 +1,4 @@
-import { conversionRate, groupByMonth, monthKey, percentChange, startOfMonth } from './dashboard.utils';
+import { conversionRate, groupByMonth, monthKey, percentChange, startOfMonth } from './dashboard.utils.js';
 
 describe('perhitungan dashboard', () => {
   it('menghitung persentase perubahan', () => {

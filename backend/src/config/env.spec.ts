@@ -1,4 +1,4 @@
-import { validateEnv } from './env';
+import { validateEnv } from './env.js';
 
 describe('validateEnv', () => {
   it('menerima konfigurasi lengkap', () => {

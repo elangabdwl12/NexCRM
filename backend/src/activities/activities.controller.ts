@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { ActivitiesService } from './activities.service';
-import { ActivityQueryDto, CreateActivityDto } from './dto/activity.dto';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { ActivitiesService } from './activities.service.js';
+import { ActivityQueryDto, CreateActivityDto } from './dto/activity.dto.js';
 
 @Controller('activities')
 export class ActivitiesController {

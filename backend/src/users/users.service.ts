@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { PrismaService } from '../prisma/prisma.service';
-import { passwordChangedNow } from '../auth/auth.service';
-import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { passwordChangedNow } from '../auth/auth.service.js';
+import { CreateUserDto, UpdateUserDto } from './dto/user.dto.js';
 
 // Kolom yang aman dikirim ke frontend (passwordHash TIDAK pernah dikirim).
 const publicFields = { id: true, name: true, email: true, role: true, isActive: true, createdAt: true };

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { TransactionsService } from './transactions.service';
-import { CreateTransactionDto, TransactionQueryDto, UpdateTransactionDto } from './dto/transaction.dto';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { TransactionsService } from './transactions.service.js';
+import { CreateTransactionDto, TransactionQueryDto, UpdateTransactionDto } from './dto/transaction.dto.js';
 
 @Controller('transactions')
 export class TransactionsController {

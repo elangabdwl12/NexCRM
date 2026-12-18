@@ -12,7 +12,7 @@ import {
   PrismaClient,
   Role,
   TransactionStatus,
-} from '../src/generated/prisma/client';
+} from '../src/generated/prisma/client.js';
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 

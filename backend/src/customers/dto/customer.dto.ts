@@ -1,5 +1,5 @@
 import { IsEmail, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { ListQueryDto } from '../../common/dto/pagination.dto';
+import { ListQueryDto } from '../../common/dto/pagination.dto.js';
 
 export class CreateCustomerDto {
   @IsString()

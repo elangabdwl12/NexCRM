@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { DemoModeGuard } from './demo-mode.guard';
+import { DemoModeGuard } from './demo-mode.guard.js';
 
 describe('DemoModeGuard', () => {
   afterEach(() => delete process.env.DEMO_MODE);

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { LeadsService } from './leads.service';
-import { CreateLeadDto, LeadQueryDto, UpdateLeadDto, UpdateStageDto } from './dto/lead.dto';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { LeadsService } from './leads.service.js';
+import { CreateLeadDto, LeadQueryDto, UpdateLeadDto, UpdateStageDto } from './dto/lead.dto.js';
 
 /**
  * Endpoint lead (prospek):

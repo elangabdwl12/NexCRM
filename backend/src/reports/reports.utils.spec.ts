@@ -1,4 +1,4 @@
-import { buildTrend, parseRange, previousRange, toCsv } from './reports.utils';
+import { buildTrend, parseRange, previousRange, toCsv } from './reports.utils.js';
 
 describe('utilitas laporan', () => {
   const now = new Date(2026, 11, 18);

@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { LeadStage, Prisma, Role, TransactionStatus } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuthUser } from '../common/decorators/current-user.decorator';
-import { canSeeAll } from '../common/utils/access';
-import { toNumber } from '../common/utils/money';
-import { conversionRate, percentChange } from '../dashboard/dashboard.utils';
-import { ReportQueryDto } from './dto/report-query.dto';
-import { buildTrend, DateRange, parseRange, previousRange, toCsv } from './reports.utils';
+import { LeadStage, Prisma, Role, TransactionStatus } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { AuthUser } from '../common/decorators/current-user.decorator.js';
+import { canSeeAll } from '../common/utils/access.js';
+import { toNumber } from '../common/utils/money.js';
+import { conversionRate, percentChange } from '../dashboard/dashboard.utils.js';
+import { ReportQueryDto } from './dto/report-query.dto.js';
+import { buildTrend, DateRange, parseRange, previousRange, toCsv } from './reports.utils.js';
 
 @Injectable()
 export class ReportsService {

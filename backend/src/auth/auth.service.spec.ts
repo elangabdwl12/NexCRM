@@ -1,7 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { AuthService } from './auth.service';
+import { AuthService } from './auth.service.js';
 
 /**
  * Unit test: database diganti "mock" (tiruan) agar test cepat

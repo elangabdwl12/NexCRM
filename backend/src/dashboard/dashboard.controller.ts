@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { DashboardService } from './dashboard.service';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { DashboardService } from './dashboard.service.js';
 
 @Controller('dashboard')
 export class DashboardController {

@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
-import { assertOwner, canSeeAll, ownerFilter } from './access';
-import { AuthUser } from '../decorators/current-user.decorator';
+import { assertOwner, canSeeAll, ownerFilter } from './access.js';
+import { AuthUser } from '../decorators/current-user.decorator.js';
 
 const admin: AuthUser = { id: 'a1', email: 'a@x.id', name: 'Admin', role: 'ADMIN' };
 const manager: AuthUser = { id: 'm1', email: 'm@x.id', name: 'Manajer', role: 'MANAGER' };

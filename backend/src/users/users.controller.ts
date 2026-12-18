@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { Role } from '../generated/prisma/client';
-import { Roles } from '../common/decorators/roles.decorator';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { DemoLocked } from '../common/guards/demo-mode.guard';
-import { UsersService } from './users.service';
-import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
+import { Role } from '../generated/prisma/client.js';
+import { Roles } from '../common/decorators/roles.decorator.js';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { DemoLocked } from '../common/guards/demo-mode.guard.js';
+import { UsersService } from './users.service.js';
+import { CreateUserDto, UpdateUserDto } from './dto/user.dto.js';
 
 @Controller('users')
 export class UsersController {

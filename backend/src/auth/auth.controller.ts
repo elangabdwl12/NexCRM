@@ -1,13 +1,13 @@
 import { Body, Controller, Get, HttpCode, Patch, Post, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
-import { AuthService } from './auth.service';
-import { LoginDto } from './dto/login.dto';
-import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
-import { AUTH_COOKIE, authCookieOptions } from './auth.cookie';
-import { Public } from '../common/decorators/public.decorator';
-import { DemoLocked } from '../common/guards/demo-mode.guard';
-import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
+import { AuthService } from './auth.service.js';
+import { LoginDto } from './dto/login.dto.js';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto.js';
+import { AUTH_COOKIE, authCookieOptions } from './auth.cookie.js';
+import { Public } from '../common/decorators/public.decorator.js';
+import { DemoLocked } from '../common/guards/demo-mode.guard.js';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
 
 /**
  * Controller = penerima request HTTP.

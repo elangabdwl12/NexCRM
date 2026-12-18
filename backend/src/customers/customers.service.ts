@@ -1,10 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, TransactionStatus } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuthUser } from '../common/decorators/current-user.decorator';
-import { assertOwner, canSeeAll, ownerFilter } from '../common/utils/access';
-import { toNumber } from '../common/utils/money';
-import { CreateCustomerDto, CustomerQueryDto, UpdateCustomerDto } from './dto/customer.dto';
+import { Prisma, TransactionStatus } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { AuthUser } from '../common/decorators/current-user.decorator.js';
+import { assertOwner, canSeeAll, ownerFilter } from '../common/utils/access.js';
+import { toNumber } from '../common/utils/money.js';
+import { CreateCustomerDto, CustomerQueryDto, UpdateCustomerDto } from './dto/customer.dto.js';
 
 @Injectable()
 export class CustomersService {
