@@ -19,9 +19,10 @@ async function bootstrap() {
   // cookie-parser membaca cookie (token login) dari request.
   app.use(cookieParser());
   // Saat di-deploy di belakang proxy, IP asli pengguna ada di header X-Forwarded-For.
-  // TRUST_PROXY = jumlah proxy di depan server (demo online: Vercel + Render = 2).
+  // TRUST_PROXY = jumlah proxy di depan server, atau "true" untuk mempercayai semua proxy (demo di Vercel).
   // Dibutuhkan agar rate limiting menghitung per pengguna, bukan per proxy.
-  app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
+  const trustProxy = process.env.TRUST_PROXY ?? '1';
+  app.set('trust proxy', trustProxy === 'true' ? true : Number(trustProxy));
   // Respons API berisi data pribadi: jangan pernah disimpan di cache browser atau CDN.
   app.use((_req: unknown, res: { setHeader(k: string, v: string): void }, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');

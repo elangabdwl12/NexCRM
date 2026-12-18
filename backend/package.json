@@ -14,7 +14,8 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "test:watch": "vitest",
-    "build:deploy": "prisma generate && prisma migrate deploy && nest build"
+    "build:deploy": "prisma generate && prisma migrate deploy && nest build",
+    "vercel-build": "prisma generate && prisma migrate deploy && prisma db seed"
   },
   "author": "",
   "license": "ISC",
