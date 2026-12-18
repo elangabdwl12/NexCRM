@@ -6,6 +6,7 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
 import { AUTH_COOKIE, authCookieOptions } from './auth.cookie';
 import { Public } from '../common/decorators/public.decorator';
+import { DemoLocked } from '../common/guards/demo-mode.guard';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 
 /**
@@ -46,11 +47,13 @@ export class AuthController {
     return this.auth.me(user.id);
   }
 
+  @DemoLocked()
   @Patch('profile')
   updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.auth.updateProfile(user.id, dto);
   }
 
+  @DemoLocked()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Patch('password')
   @HttpCode(200)

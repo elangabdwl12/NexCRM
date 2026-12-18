@@ -40,6 +40,12 @@ const people = [
 const sources = ['Website', 'Referral', 'Pameran', 'Instagram', 'Cold call', 'LinkedIn'];
 
 async function main() {
+  // Di server demo, seed dijalankan setiap deploy. SEED_IF_EMPTY=true mencegah data
+  // yang sudah ada terhapus: seed hanya berjalan jika database masih kosong.
+  if (process.env.SEED_IF_EMPTY === 'true' && (await prisma.user.count()) > 0) {
+    console.log('Database sudah berisi data, seed dilewati.');
+    return;
+  }
   console.log('Menghapus data lama...');
   await prisma.activity.deleteMany();
   await prisma.transaction.deleteMany();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -54,18 +54,35 @@ const NAV: { to: string; label: string; icon: React.ElementType; roles?: Role[] 
  * Kerangka halaman setelah login: sidebar kiri + topbar + konten.
  * Jika belum login, user diarahkan ke /login.
  */
+/**
+ * Layar memuat saat aplikasi dibuka.
+ * Di demo online (paket gratis), server "tidur" jika lama tidak dipakai dan butuh
+ * sekitar satu menit untuk menyala. Setelah 4 detik, tampilkan penjelasan agar pengunjung mau menunggu.
+ */
+function StartupLoader() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="flex h-screen flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
+      <Loader2 className="size-6 animate-spin" aria-label="Memuat" />
+      {slow && (
+        <p className="max-w-xs text-sm" role="status">
+          Server demo sedang dinyalakan. Biasanya butuh sekitar 1 menit, mohon tunggu.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function AppLayout() {
   const { user, loading } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center text-muted-foreground">
-        <Loader2 className="size-6 animate-spin" aria-label="Memuat" />
-      </div>
-    );
-  }
+  if (loading) return <StartupLoader />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   return (
