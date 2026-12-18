@@ -63,7 +63,7 @@ export function ReportsPage() {
         title="Laporan Penjualan"
         description={
           data
-            ? `Periode ${formatDate(data.range.from)} – ${formatDate(data.range.to)}`
+            ? `Periode ${formatDate(range.from)} – ${formatDate(range.to)}`
             : 'Analisis pendapatan, performa sales, dan sumber lead.'
         }
         actions={
