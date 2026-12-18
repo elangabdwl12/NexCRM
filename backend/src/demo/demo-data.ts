@@ -2,10 +2,12 @@
  * Data demo NexCRM: dipakai oleh seed (npm run db:seed) dan reset harian demo online.
  * PERINGATAN: fungsi ini MENGHAPUS semua data lama terlebih dahulu.
  */
+import { randomUUID } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import {
   ActivityType,
   LeadStage,
+  Prisma,
   PrismaClient,
   Role,
   TransactionStatus,
@@ -37,28 +39,27 @@ const sources = ['Website', 'Referral', 'Pameran', 'Instagram', 'Cold call', 'Li
 
 export async function seedDemoData(prisma: PrismaClient) {
   state = 42; // mulai dari angka acak yang sama agar hasilnya selalu identik
-  console.log('Menghapus data lama...');
-  await prisma.activity.deleteMany();
-  await prisma.transaction.deleteMany();
-  await prisma.lead.deleteMany();
-  await prisma.customer.deleteMany();
-  await prisma.user.deleteMany();
 
-  console.log('Membuat pengguna...');
-  // Semua akun demo memakai password yang sama: password123
-  const passwordHash = await bcrypt.hash('password123', 10);
-  const mk = (name: string, email: string, role: Role) =>
-    prisma.user.create({ data: { name, email, role, passwordHash } });
-
-  await mk('Admin NexCRM', 'admin@nexcrm.id', Role.ADMIN);
-  await mk('Rahmat Hidayat', 'manajer@nexcrm.id', Role.MANAGER);
+  // 1) Siapkan semua data di memori dulu (id dibuat sendiri dengan randomUUID).
+  // 2) Simpan sekaligus per tabel dengan createMany di dalam satu transaksi.
+  // Hasilnya cepat (beberapa query saja, cocok untuk serverless) dan "semua atau tidak sama sekali":
+  // jika gagal di tengah jalan, database kembali ke keadaan sebelumnya.
+  const passwordHash = await bcrypt.hash('password123', 10); // semua akun demo: password123
+  const user = (name: string, email: string, role: Role): Prisma.UserCreateManyInput => ({
+    id: randomUUID(), name, email, role, passwordHash,
+  });
   const sales = [
-    await mk('Andi Pratama', 'andi@nexcrm.id', Role.SALES),
-    await mk('Sari Wijaya', 'sari@nexcrm.id', Role.SALES),
-    await mk('Dian Kusuma', 'dian@nexcrm.id', Role.SALES),
+    user('Andi Pratama', 'andi@nexcrm.id', Role.SALES),
+    user('Sari Wijaya', 'sari@nexcrm.id', Role.SALES),
+    user('Dian Kusuma', 'dian@nexcrm.id', Role.SALES),
   ];
+  const users = [user('Admin NexCRM', 'admin@nexcrm.id', Role.ADMIN), user('Rahmat Hidayat', 'manajer@nexcrm.id', Role.MANAGER), ...sales];
 
-  console.log('Membuat lead, pelanggan, transaksi, dan aktivitas...');
+  const customers: Prisma.CustomerCreateManyInput[] = [];
+  const transactions: Prisma.TransactionCreateManyInput[] = [];
+  const leads: Prisma.LeadCreateManyInput[] = [];
+  const activities: Prisma.ActivityCreateManyInput[] = [];
+
   const stagesPlan: LeadStage[] = [
     ...Array(6).fill(LeadStage.NEW),
     ...Array(5).fill(LeadStage.CONTACTED),
@@ -67,6 +68,12 @@ export async function seedDemoData(prisma: PrismaClient) {
     ...Array(9).fill(LeadStage.WON),
     ...Array(3).fill(LeadStage.LOST),
   ];
+  const subjects: Record<ActivityType, string[]> = {
+    CALL: ['Telepon perkenalan produk', 'Follow-up penawaran', 'Konfirmasi kebutuhan'],
+    EMAIL: ['Kirim proposal harga', 'Kirim brosur produk', 'Email ringkasan meeting'],
+    MEETING: ['Demo produk', 'Meeting negosiasi harga', 'Presentasi ke direksi'],
+    NOTE: ['Catatan kebutuhan klien', 'Klien minta diskon 10%', 'Keputusan menunggu rapat internal'],
+  };
 
   for (let i = 0; i < stagesPlan.length; i++) {
     const stage = stagesPlan[i];
@@ -74,17 +81,15 @@ export async function seedDemoData(prisma: PrismaClient) {
     const name = people[i];
     const company = companies[i];
     const email = `${name.split(' ')[0].toLowerCase()}@${company.toLowerCase().replace(/^(pt|cv) /, '').replace(/[^a-z]/g, '')}.co.id`;
-    const value = Math.round((5 + rand() * 120)) * 1_000_000; // Rp 5 jt - 125 jt
+    const value = Math.round(5 + rand() * 120) * 1_000_000; // Rp 5 jt - 125 jt
     // Lead baru dibuat belakangan ini, lead lain tersebar 6 bulan terakhir.
     const createdAt = daysAgo(Math.floor(rand() * (stage === LeadStage.NEW ? 15 : 170)));
     const closed = stage === LeadStage.WON || stage === LeadStage.LOST;
 
     let customerId: string | undefined;
     if (stage === LeadStage.WON) {
-      const customer = await prisma.customer.create({
-        data: { name, company, email, phone: `08${Math.floor(1e9 + rand() * 9e9)}`, ownerId: owner.id, createdAt },
-      });
-      customerId = customer.id;
+      customerId = randomUUID();
+      customers.push({ id: customerId, name, company, email, phone: `08${Math.floor(1e9 + rand() * 9e9)}`, ownerId: owner.id!, createdAt });
 
       // 1-3 transaksi per pelanggan, tersebar 6 bulan terakhir
       const count = 1 + Math.floor(rand() * 3);
@@ -93,75 +98,74 @@ export async function seedDemoData(prisma: PrismaClient) {
         const due = new Date(created.getTime() + 14 * 24 * 60 * 60 * 1000);
         const status = due > new Date() ? pick([TransactionStatus.PENDING, TransactionStatus.PAID]) : rand() < 0.85 ? TransactionStatus.PAID : TransactionStatus.OVERDUE;
         const ym = `${created.getFullYear()}${String(created.getMonth() + 1).padStart(2, '0')}`;
-        await prisma.transaction.create({
-          data: {
-            invoiceNumber: `INV-${ym}-${String(i * 10 + t + 1).padStart(4, '0')}`,
-            description: pick(['Lisensi software tahunan', 'Paket implementasi', 'Langganan bulanan', 'Pelatihan tim']),
-            amount: Math.round(value / count / 100_000) * 100_000,
-            status,
-            dueDate: due,
-            paidAt: status === TransactionStatus.PAID ? new Date(Math.min(due.getTime(), created.getTime() + rand() * 12 * 864e5)) : null,
-            customerId,
-            createdAt: created,
-          },
+        transactions.push({
+          invoiceNumber: `INV-${ym}-${String(i * 10 + t + 1).padStart(4, '0')}`,
+          description: pick(['Lisensi software tahunan', 'Paket implementasi', 'Langganan bulanan', 'Pelatihan tim']),
+          amount: Math.round(value / count / 100_000) * 100_000,
+          status,
+          dueDate: due,
+          paidAt: status === TransactionStatus.PAID ? new Date(Math.min(due.getTime(), created.getTime() + rand() * 12 * 864e5)) : null,
+          customerId,
+          createdAt: created,
         });
       }
     }
 
-    const lead = await prisma.lead.create({
-      data: {
-        name, company, email, value, stage, createdAt,
-        phone: `08${Math.floor(1e9 + rand() * 9e9)}`,
-        source: pick(sources),
-        notes: pick(['Tertarik paket bisnis.', 'Minta demo produk minggu depan.', 'Butuh integrasi dengan sistem lama.', null]),
-        ownerId: owner.id,
-        customerId,
-        closedAt: closed ? daysAgo(Math.floor(rand() * 30)) : null,
-      },
+    const leadId = randomUUID();
+    leads.push({
+      id: leadId, name, company, email, value, stage, createdAt,
+      phone: `08${Math.floor(1e9 + rand() * 9e9)}`,
+      source: pick(sources),
+      notes: pick(['Tertarik paket bisnis.', 'Minta demo produk minggu depan.', 'Butuh integrasi dengan sistem lama.', null]),
+      ownerId: owner.id!,
+      customerId,
+      closedAt: closed ? daysAgo(Math.floor(rand() * 30)) : null,
     });
 
     // 1-4 aktivitas per lead
     const nAct = 1 + Math.floor(rand() * 4);
     for (let a = 0; a < nAct; a++) {
       const type = pick([ActivityType.CALL, ActivityType.EMAIL, ActivityType.MEETING, ActivityType.NOTE]);
-      const subjects: Record<ActivityType, string[]> = {
-        CALL: ['Telepon perkenalan produk', 'Follow-up penawaran', 'Konfirmasi kebutuhan'],
-        EMAIL: ['Kirim proposal harga', 'Kirim brosur produk', 'Email ringkasan meeting'],
-        MEETING: ['Demo produk', 'Meeting negosiasi harga', 'Presentasi ke direksi'],
-        NOTE: ['Catatan kebutuhan klien', 'Klien minta diskon 10%', 'Keputusan menunggu rapat internal'],
-      };
-      await prisma.activity.create({
-        data: {
-          type,
-          subject: pick(subjects[type]),
-          description: rand() < 0.5 ? 'Respon klien positif, lanjutkan ke tahap berikutnya.' : null,
-          date: daysAgo(Math.floor(rand() * 40)),
-          userId: owner.id,
-          leadId: lead.id,
-          customerId,
-        },
+      activities.push({
+        type,
+        subject: pick(subjects[type]),
+        description: rand() < 0.5 ? 'Respon klien positif, lanjutkan ke tahap berikutnya.' : null,
+        date: daysAgo(Math.floor(rand() * 40)),
+        userId: owner.id!,
+        leadId,
+        customerId,
       });
     }
   }
 
   // Pastikan bulan berjalan punya beberapa transaksi lunas agar dashboard terisi.
-  const customers = await prisma.customer.findMany({ take: 5 });
   const today = new Date();
-  for (const [k, c] of customers.entries()) {
+  customers.slice(0, 5).forEach((c, k) => {
     const paidAt = new Date(today.getFullYear(), today.getMonth(), Math.max(1, today.getDate() - k * 3));
-    await prisma.transaction.create({
-      data: {
-        invoiceNumber: `INV-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}-${String(900 + k).padStart(4, '0')}`,
-        description: 'Perpanjangan lisensi',
-        amount: (15 + k * 7) * 1_000_000,
-        status: TransactionStatus.PAID,
-        dueDate: paidAt,
-        paidAt,
-        customerId: c.id,
-        createdAt: paidAt,
-      },
+    transactions.push({
+      invoiceNumber: `INV-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}-${String(900 + k).padStart(4, '0')}`,
+      description: 'Perpanjangan lisensi',
+      amount: (15 + k * 7) * 1_000_000,
+      status: TransactionStatus.PAID,
+      dueDate: paidAt,
+      paidAt,
+      customerId: c.id!,
+      createdAt: paidAt,
     });
-  }
+  });
 
-  console.log('Selesai. Login dengan admin@nexcrm.id / password123');
+  console.log('Menghapus data lama dan menyimpan data demo...');
+  await prisma.$transaction([
+    prisma.activity.deleteMany(),
+    prisma.transaction.deleteMany(),
+    prisma.lead.deleteMany(),
+    prisma.customer.deleteMany(),
+    prisma.user.deleteMany(),
+    prisma.user.createMany({ data: users }),
+    prisma.customer.createMany({ data: customers }),
+    prisma.transaction.createMany({ data: transactions }),
+    prisma.lead.createMany({ data: leads }),
+    prisma.activity.createMany({ data: activities }),
+  ]);
+  console.log(`Selesai: ${users.length} pengguna, ${leads.length} lead, ${customers.length} pelanggan, ${transactions.length} transaksi, ${activities.length} aktivitas. Login: admin@nexcrm.id / password123`);
 }
