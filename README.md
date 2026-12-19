@@ -246,7 +246,7 @@ NexCRM was built with **AI-assisted development**: I used Claude (Anthropic) as 
 
 - **My role:** defined the problem, users, and feature set; chose the stack and design direction; reviewed and tested every iteration; and asked for changes where something fell short, such as the audit log, the privacy fix for visitor IPs, the redesigned login, and the code review fixes.
 - **AI's role:** helped design the architecture, write backend and frontend code and tests, and draft documentation. AI-assisted commits carry a `Co-Authored-By: Claude` trailer.
-- **What I can explain:** the request lifecycle from click to database, JWT cookie authentication and role-based authorization, the Prisma data model and transactions, and how the test suites and CI pipeline protect each change. My study notes are in [`docs/`](docs/), including a [technical walkthrough and interview practice](docs/10-pemahaman-teknis.md).
+- **What I can explain:** the request lifecycle from click to database, JWT cookie authentication and role-based authorization, the Prisma data model and transactions, and how the test suites and CI pipeline protect each change.
 
 ## Roadmap
 

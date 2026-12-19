@@ -6,3 +6,6 @@ dist/
 coverage/
 *.tsbuildinfo
 backend/src/generated/
+
+# Catatan belajar pribadi (tidak ikut di-push)
+catatan-pribadi/

@@ -114,10 +114,10 @@ NexCRM/
 ├── frontend/         Aplikasi web (React + Vite)
 │   └── src/          components (UI), features (halaman), lib (API, format), context (auth)
 ├── e2e/              Test end-to-end (Playwright)
-└── docs/             Penjelasan kode untuk belajar (Bahasa Indonesia)
+└── docs/             Dokumentasi teknis (Bahasa Indonesia)
 ```
 
-## Dokumentasi belajar
+## Dokumentasi teknis
 
 1. [Gambaran umum & cara kerja aplikasi](docs/01-gambaran-umum.md)
 2. [Arsitektur & alasan tech stack](docs/02-arsitektur.md)
@@ -128,7 +128,6 @@ NexCRM/
 7. [Testing & keamanan](docs/07-testing-keamanan.md)
 8. [Glosarium & latihan](docs/08-glosarium-latihan.md)
 9. [Laporan review kode (English)](docs/09-code-review.md)
-10. [Pemahaman teknis & latihan wawancara](docs/10-pemahaman-teknis.md)
 
 ## Cara proyek ini dibuat
 
