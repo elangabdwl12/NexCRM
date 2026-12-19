@@ -10,12 +10,36 @@
 | `backend/src/dashboard/dashboard.utils.spec.ts` | Persentase perubahan, konversi, pengelompokan bulan | 4 |
 | `backend/src/reports/reports.utils.spec.ts` | Rentang tanggal laporan, tren harian/bulanan, CSV aman | 6 |
 | `backend/src/config/env.spec.ts` | Validasi isi .env | 2 |
+| `backend/src/common/guards/rate-limit.guard.spec.ts` | Batas request per menit | 2 |
+| `backend/src/common/guards/demo-mode.guard.spec.ts` | Mode demo mengunci ganti password & kelola user | 2 |
+| `backend/src/demo/demo-reset.spec.ts` | Reset demo harian hanya dengan kunci rahasia & mode demo | 2 |
 | `frontend/src/lib/format.test.ts` | Format Rupiah, tanggal, waktu relatif, inisial | 5 |
 | `frontend/src/features/auth/login-page.test.tsx` | Validasi form login, tombol akun demo | 2 |
 | `frontend/src/features/profile/password-schema.test.ts` | Aturan password baru & konfirmasi | 4 |
 | `frontend/src/features/reports/report-presets.test.ts` | Pilihan periode laporan (termasuk pergantian tahun) | 4 |
 
 Jalankan dengan `npm test` di masing-masing folder.
+
+### Test end-to-end (Playwright)
+
+| File | Skenario |
+| --- | --- |
+| `e2e/tests/auth.setup.ts` | Login Admin, Manajer, Sales lewat halaman login, sesi disimpan untuk test lain |
+| `e2e/tests/auth.spec.ts` | Password salah, halaman terkunci tanpa login, logout |
+| `e2e/tests/leads.spec.ts` | Tambah lead (termasuk validasi email), cari, ubah, hapus |
+| `e2e/tests/pipeline.spec.ts` | Lead dipindah ke Deal lewat menu kartu, otomatis jadi pelanggan |
+| `e2e/tests/transactions.spec.ts` | Buat transaksi, tandai lunas |
+| `e2e/tests/reports.spec.ts` | Laporan penjualan Manajer, unduh CSV |
+| `e2e/tests/roles.spec.ts` | Sales tidak bisa membuka menu/halaman/API Pengguna (403), Manajer bisa |
+
+Cara kerjanya (`e2e/playwright.config.ts`):
+
+1. **globalSetup** membuat database `nexcrm_e2e` (jika belum ada), menjalankan migrasi, lalu mengisi data demo. Ada pengaman: nama database wajib mengandung "e2e" atau "test", karena seed menghapus semua data.
+2. **webServer** menyalakan backend di port 3101 dan frontend di port 5174 (`API_PROXY_TARGET` mengarahkan `/api` ke backend test).
+3. Proyek **setup** login sekali per role dan menyimpan cookie sesi (`storageState`). Test lain memakai sesi itu, sehingga tidak terkena rate limit login (5x per menit).
+4. Test berjalan berurutan (1 worker) karena memakai satu database bersama. Selector memakai label dan role aksesibilitas (`getByRole`, `getByLabel`), sama seperti cara pengguna dan pembaca layar menemukan elemen.
+
+Jika ada yang gagal, Playwright menyimpan screenshot dan trace di `e2e/test-results`; buka laporannya dengan `npm run report`.
 
 **Unit test** menguji satu bagian kecil secara terpisah. Di `auth.service.spec.ts`, database diganti **mock** (`vi.fn()`), jadi test cepat dan tidak butuh PostgreSQL.
 
@@ -37,7 +61,8 @@ Jalankan dengan `npm test` di masing-masing folder.
 | Password bocor dari database | Disimpan sebagai hash bcrypt, tidak pernah dikirim ke frontend | `users.service.ts` (`publicFields`) |
 | Password lemah | Minimal 8 karakter, wajib huruf dan angka (dicek di frontend dan backend) | `auth/dto/profile.dto.ts` |
 | Menebak email terdaftar | Pesan login gagal selalu sama | `auth.service.ts` |
-| Menebak password berulang (brute force) | Rate limiting: login & ganti password maks. 5x per menit per IP, endpoint lain 120x per menit | `app.module.ts`, `auth.controller.ts` |
+| Menebak password berulang (brute force) | Rate limiting: login & ganti password maks. 5x per menit per IP, endpoint lain 120x per menit | `common/guards/rate-limit.guard.ts`, `auth.controller.ts` |
+| Pengunjung demo merusak akun demo | Mode demo mengunci ganti password, ubah profil, kelola pengguna; data demo di-reset otomatis setiap hari | `demo-mode.guard.ts`, `demo/demo-reset.controller.ts` |
 | Token dicuri lewat XSS | Token di cookie **httpOnly**, JavaScript tidak bisa membacanya | `auth/auth.cookie.ts` |
 | CSRF (situs lain memicu aksi atas nama user) | Cookie `sameSite: lax` + CORS hanya untuk alamat frontend | `auth.cookie.ts`, `main.ts` |
 | Sesi lama tetap aktif setelah password diganti / akun dinonaktifkan | AuthGuard mengecek `isActive` dan `passwordChangedAt` di database setiap request | `common/guards/auth.guard.ts` |
@@ -62,7 +87,7 @@ Catatan deploy: cookie `sameSite: lax` hanya dikirim jika frontend dan API diang
 ## Yang bisa ditingkatkan (bahan belajar berikutnya)
 
 - **Refresh token** agar sesi bisa diperpanjang tanpa login ulang setiap hari.
-- **Test end-to-end** dengan database khusus test (Supertest atau Playwright).
+- **CI di GitHub Actions** agar unit test dan test end-to-end berjalan otomatis setiap push.
 - **Audit log**: mencatat siapa mengubah apa dan kapan.
 - **Code splitting** halaman dengan `React.lazy` agar file JavaScript awal lebih kecil.
 

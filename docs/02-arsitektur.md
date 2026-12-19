@@ -26,7 +26,7 @@ Contoh: Sales membuka halaman Leads.
 1. `LeadsPage` memanggil `useQuery` → `api.get('/leads', {...})` di `frontend/src/lib/api.ts`.
 2. `api.ts` mengirim `GET /api/leads`; browser otomatis menyertakan cookie login (`nexcrm_token`).
 3. Saat development, Vite meneruskan `/api` ke `localhost:3000` (proxy di `vite.config.ts`).
-4. Di NestJS, **ThrottlerGuard** membatasi jumlah request, lalu **AuthGuard** memeriksa token dan status user di database. Tidak valid → 401.
+4. Di NestJS, **RateLimitGuard** membatasi jumlah request, lalu **AuthGuard** memeriksa token dan status user di database. Tidak valid → 401.
 5. **RolesGuard** memeriksa role jika endpoint diberi `@Roles(...)`.
 6. **ValidationPipe** memeriksa query (`page`, `search`, ...) sesuai `LeadQueryDto`.
 7. **LeadsController** menerima request dan memanggil `LeadsService.findAll(user, query)`.
@@ -99,5 +99,22 @@ frontend/src/
 │   └── common.tsx          PageHeader, Pagination, EmptyState, ...
 └── features/               satu folder per fitur (halaman + form)
 ```
+
+## Deploy (demo online)
+
+```
+Pengunjung ──► nexcrm-elangabdwl12.vercel.app   (frontend, Vercel)
+                   │  /api/*  (rewrite, jadi cookie tetap satu situs)
+                   ▼
+               nexcrm-api-plum.vercel.app        (backend NestJS sebagai serverless function, Vercel)
+                   │
+                   ▼
+               PostgreSQL di Neon (Singapura)
+```
+
+- **Frontend**: hasil `vite build` disajikan Vercel. `frontend/vercel.json` meneruskan `/api/*` ke backend dan mengarahkan halaman lain ke `index.html` (SPA).
+- **Backend**: `src/app.factory.ts` berisi semua pengaturan aplikasi dan dipakai dua kali: `main.ts` (server biasa di laptop) dan `serverless.ts` (handler untuk Vercel, aplikasi dibuat sekali lalu dipakai ulang). `api/index.js` hanya meneruskan ke `dist/serverless.js`. Saat build, Vercel menjalankan migrasi dan seed (hanya jika database kosong).
+- **ESM**: NestJS 12 hanya tersedia sebagai modul ESM, jadi backend memakai `"type": "module"` dan import relatif berakhiran `.js`.
+- **Mode demo**: `DEMO_MODE=true` mengunci ganti password, profil, dan kelola pengguna. Vercel Cron me-reset data demo setiap 03.00 WIB.
 
 Lanjut ke [3. Database](03-database.md).

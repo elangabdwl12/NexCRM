@@ -4,7 +4,7 @@
 
 ```
 LoginPage (form) → zod valid? → auth.login() → POST /api/auth/login
-  └ ThrottlerGuard (maks 5x per menit)
+  └ RateLimitGuard (maks 5x per menit)
   └ AuthController.login
       ├ AuthService.login: findUnique → bcrypt.compare → jwt.signAsync
       └ res.cookie('nexcrm_token', token, { httpOnly })

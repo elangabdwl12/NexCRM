@@ -51,7 +51,7 @@ Catatan demo: silakan tambah atau ubah data; semua data demo **di-reset otomatis
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, komponen gaya shadcn/ui (Radix UI), TanStack Query, React Hook Form + Zod, Recharts, React Router
 - **Backend:** NestJS 12 (TypeScript), Prisma 7 ORM, JWT, bcrypt, class-validator
 - **Database:** PostgreSQL
-- **Testing:** Vitest (backend & frontend), Testing Library
+- **Testing:** Vitest (backend & frontend), Testing Library, Playwright (end-to-end)
 
 Alasan pemilihan: lihat [docs/02-arsitektur.md](docs/02-arsitektur.md).
 
@@ -87,9 +87,16 @@ Semua akun memakai password `password123`.
 ## Testing
 
 ```bash
-cd backend && npm test     # 23 test: login, ganti password, hak akses, mode demo, dashboard, laporan & CSV, validasi .env
+cd backend && npm test     # 27 test: login, ganti password, hak akses, mode demo, rate limit, reset demo, dashboard, laporan & CSV, validasi .env
 cd frontend && npm test    # 15 test: format, validasi login & password, pilihan periode laporan
+cd e2e && npm install && npm test   # 13 test end-to-end di browser sungguhan (Playwright)
 ```
+
+**Test end-to-end** menyalakan backend dan frontend versi test, lalu membuka browser dan memakai aplikasi seperti pengguna:
+login per role, tambah/cari/ubah/hapus lead, memindahkan lead ke Deal hingga otomatis menjadi pelanggan, membuat transaksi
+dan menandainya lunas, laporan dan ekspor CSV, serta hak akses Sales vs Manajer. Test memakai database terpisah
+`nexcrm_e2e` (dibuat dan diisi ulang otomatis), jadi data utama tidak tersentuh. Di Windows test memakai Microsoft Edge;
+di sistem lain jalankan `npx playwright install chromium` sekali.
 
 ## Struktur folder
 
@@ -100,6 +107,7 @@ NexCRM/
 │   └── src/          modul: auth, users, leads, customers, activities, transactions, dashboard
 ├── frontend/         Aplikasi web (React + Vite)
 │   └── src/          components (UI), features (halaman), lib (API, format), context (auth)
+├── e2e/              Test end-to-end (Playwright)
 └── docs/             Penjelasan kode untuk belajar (Bahasa Indonesia)
 ```
 

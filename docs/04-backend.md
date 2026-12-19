@@ -102,7 +102,8 @@ Polanya sama dengan leads. Hal khusus:
 
 - **Cookie httpOnly** (`auth/auth.cookie.ts`): login menyimpan token di cookie, bukan di body respons.
 - **AuthGuard** membaca token dari cookie (atau header Bearer), lalu mengecek user di database: masih aktif? password diganti setelah token dibuat? Role juga diambil dari database.
-- **Rate limiting** (`@nestjs/throttler`): `@Throttle(...)` di endpoint login dan ganti password.
+- **Rate limiting** (`common/guards/rate-limit.guard.ts`): guard buatan sendiri yang menghitung request per IP di memori. `@RateLimit({ limit: 5, ttl: 60000 })` dipasang di login dan ganti password. Awalnya memakai `@nestjs/throttler`, tetapi paket itu masih format CommonJS dan gagal dimuat di server Vercel (yang tidak mendukung `require()` modul ESM), jadi diganti guard sederhana yang mudah dites.
+- **Reset demo harian** (`demo/`): Vercel Cron memanggil `GET /api/cron/reset-demo` setiap 03.00 WIB. Endpoint ini hanya jalan jika `DEMO_MODE=true` dan header membawa `CRON_SECRET`. Data demo disiapkan di memori lalu disimpan dengan `createMany` dalam satu transaksi, jadi cepat dan tidak pernah setengah jadi.
 - **helmet** dan **cookie-parser** dipasang di `main.ts`.
 - **Validasi .env** (`config/env.ts`) dijalankan oleh `ConfigModule.forRoot({ validate })`.
 - **Ganti password** (`AuthService.changePassword`) mengisi `passwordChangedAt`, sehingga token lama di perangkat lain otomatis ditolak.
