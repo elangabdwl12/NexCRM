@@ -8,10 +8,8 @@ import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { ROLES } from '@/lib/constants';
-import { formatDate } from '@/lib/format';
 import type { Role, User } from '@/lib/types';
 import { useAuth } from '@/context/auth';
-import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -19,6 +17,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
+import { CountPill, DateCell, EntityCell } from '@/components/table-cells';
 import { ErrorState, PageHeader } from '@/components/common';
 
 /** Halaman pengguna: Manajer hanya melihat, Admin bisa menambah dan mengubah. */
@@ -73,8 +72,8 @@ export function UsersPage() {
               <tr>
                 <Th>Nama</Th>
                 <Th>Role</Th>
-                <Th>Lead</Th>
-                <Th>Pelanggan</Th>
+                <Th className="text-center">Lead</Th>
+                <Th className="text-center">Pelanggan</Th>
                 <Th>Status</Th>
                 <Th>Bergabung</Th>
               </tr>
@@ -83,17 +82,13 @@ export function UsersPage() {
               {data?.map((u) => {
                 const self = u.id === me?.id;
                 return (
-                  <tr key={u.id}>
+                  <tr key={u.id} className="group">
                     <Td>
-                      <div className="flex items-center gap-3">
-                        <Avatar name={u.name} className="size-8" />
-                        <div>
-                          <div className="font-medium">
-                            {u.name} {self && <span className="text-xs text-muted-foreground">(Anda)</span>}
-                          </div>
-                          <div className="text-xs text-muted-foreground">{u.email}</div>
-                        </div>
-                      </div>
+                      <EntityCell
+                        name={u.name}
+                        sub={u.email}
+                        badge={self && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-bold text-ink">Anda</span>}
+                      />
                     </Td>
                     <Td>
                       {isAdmin && !self ? (
@@ -113,8 +108,12 @@ export function UsersPage() {
                         <Badge>{ROLES[u.role]}</Badge>
                       )}
                     </Td>
-                    <Td className="text-muted-foreground">{u._count?.leads ?? 0}</Td>
-                    <Td className="text-muted-foreground">{u._count?.customers ?? 0}</Td>
+                    <Td className="text-center">
+                      <CountPill value={u._count?.leads ?? 0} />
+                    </Td>
+                    <Td className="text-center">
+                      <CountPill value={u._count?.customers ?? 0} />
+                    </Td>
                     <Td>
                       {isAdmin && !self ? (
                         <Button
@@ -128,7 +127,9 @@ export function UsersPage() {
                         <Badge className={u.isActive ? 'bg-[#E3F6EC] text-[#0F6B3F]' : ''}>{u.isActive ? 'Aktif' : 'Nonaktif'}</Badge>
                       )}
                     </Td>
-                    <Td className="whitespace-nowrap text-muted-foreground">{u.createdAt ? formatDate(u.createdAt) : '-'}</Td>
+                    <Td>
+                      <DateCell date={u.createdAt} />
+                    </Td>
                   </tr>
                 );
               })}

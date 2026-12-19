@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { STAGES } from '@/lib/constants';
-import { formatDate, formatRupiah } from '@/lib/format';
 import type { Lead, LeadStage, Paginated } from '@/lib/types';
 import { useAuth } from '@/context/auth';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -13,9 +12,9 @@ import { useUserOptions } from '@/hooks/use-user-options';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/input';
-import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
+import { Chip, DateCell, EntityCell, MoneyCell, PersonCell, RowActions } from '@/components/table-cells';
 import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StageBadge, FilterTabs } from '@/components/common';
 import { LeadFormDialog } from './lead-form-dialog';
 
@@ -139,27 +138,25 @@ export function LeadsPage() {
               </thead>
               <tbody>
                 {data?.items.map((lead) => (
-                  <tr key={lead.id} className="hover:bg-muted/40">
+                  <tr key={lead.id} className="group">
                     <Td>
-                      <Link to={`/leads/${lead.id}`} className="block min-w-40 font-medium hover:text-primary-strong hover:underline">
-                        {lead.name}
-                      </Link>
-                      <div className="text-xs text-muted-foreground">{lead.company ?? lead.email ?? '-'}</div>
+                      <EntityCell name={lead.name} to={`/leads/${lead.id}`} sub={lead.company ?? lead.email ?? '-'} />
                     </Td>
                     <Td>
                       <StageBadge stage={lead.stage} />
                     </Td>
-                    <Td className="whitespace-nowrap text-right font-medium">{formatRupiah(lead.value)}</Td>
-                    <Td className="text-muted-foreground">{lead.source ?? '-'}</Td>
-                    <Td>
-                      <span className="flex items-center gap-2 whitespace-nowrap">
-                        <Avatar name={lead.owner.name} />
-                        {lead.owner.name}
-                      </span>
+                    <Td className="text-right">
+                      <MoneyCell value={lead.value} />
                     </Td>
-                    <Td className="whitespace-nowrap text-muted-foreground">{formatDate(lead.createdAt)}</Td>
+                    <Td>{lead.source ? <Chip>{lead.source}</Chip> : <span className="text-muted-foreground">-</span>}</Td>
                     <Td>
-                      <div className="flex justify-end gap-1">
+                      <PersonCell name={lead.owner.name} />
+                    </Td>
+                    <Td>
+                      <DateCell date={lead.createdAt} />
+                    </Td>
+                    <Td>
+                      <RowActions>
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -181,7 +178,7 @@ export function LeadsPage() {
                             </Button>
                           }
                         />
-                      </div>
+                      </RowActions>
                     </Td>
                   </tr>
                 ))}

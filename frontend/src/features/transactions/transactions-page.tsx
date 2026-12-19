@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { TRANSACTION_STATUS } from '@/lib/constants';
-import { formatDate, formatRupiah, formatRupiahShort } from '@/lib/format';
+import { formatRupiahShort } from '@/lib/format';
 import type { Paginated, Transaction, TransactionStatus } from '@/lib/types';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
+import { DateCell, DueCell, EntityCell, MoneyCell, RowActions } from '@/components/table-cells';
 import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StatusBadge, FilterTabs } from '@/components/common';
 import { StatCard } from '@/components/stat-card';
 import { TransactionFormDialog } from './transaction-form-dialog';
@@ -124,24 +124,28 @@ export function TransactionsPage() {
               </thead>
               <tbody>
                 {data?.items.map((t) => (
-                  <tr key={t.id} className="hover:bg-muted/40">
+                  <tr key={t.id} className="group">
                     <Td>
-                      <div className="font-medium">{t.invoiceNumber}</div>
-                      <div className="text-xs text-muted-foreground">{t.description ?? '-'}</div>
+                      <div className="whitespace-nowrap font-semibold tabular-nums">{t.invoiceNumber}</div>
+                      <div className="max-w-56 truncate text-xs text-muted-foreground">{t.description ?? '-'}</div>
                     </Td>
                     <Td>
-                      <Link to={`/customers/${t.customerId}`} className="hover:text-primary-strong hover:underline">
-                        {t.customer?.company ?? t.customer?.name}
-                      </Link>
+                      <EntityCell name={t.customer?.company ?? t.customer?.name ?? '-'} to={`/customers/${t.customerId}`} sub={t.customer?.company ? t.customer?.name : undefined} />
                     </Td>
-                    <Td className="whitespace-nowrap text-right font-medium">{formatRupiah(t.amount)}</Td>
+                    <Td className="text-right">
+                      <MoneyCell value={t.amount} />
+                    </Td>
                     <Td>
                       <StatusBadge status={t.status} />
                     </Td>
-                    <Td className="whitespace-nowrap text-muted-foreground">{formatDate(t.dueDate)}</Td>
-                    <Td className="whitespace-nowrap text-muted-foreground">{t.paidAt ? formatDate(t.paidAt) : '-'}</Td>
                     <Td>
-                      <div className="flex justify-end gap-1">
+                      <DueCell date={t.dueDate} paid={t.status === 'PAID'} />
+                    </Td>
+                    <Td>
+                      <DateCell date={t.paidAt} />
+                    </Td>
+                    <Td>
+                      <RowActions>
                         {t.status !== 'PAID' && (
                           <Button
                             variant="ghost"
@@ -163,7 +167,7 @@ export function TransactionsPage() {
                             </Button>
                           }
                         />
-                      </div>
+                      </RowActions>
                     </Td>
                   </tr>
                 ))}

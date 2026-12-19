@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { formatDate, formatRupiah } from '@/lib/format';
 import type { Customer, Paginated } from '@/lib/types';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
+import { CountPill, DateCell, EntityCell, MoneyCell, PersonCell, RowActions } from '@/components/table-cells';
 import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput } from '@/components/common';
 import { CustomerFormDialog } from './customer-form-dialog';
 
@@ -84,7 +82,7 @@ export function CustomersPage() {
                   <Th>Pelanggan</Th>
                   <Th>Kontak</Th>
                   <Th className="text-right">Total lunas</Th>
-                  <Th>Transaksi</Th>
+                  <Th className="text-center">Transaksi</Th>
                   <Th>Pemilik</Th>
                   <Th>Sejak</Th>
                   <Th className="w-24">
@@ -94,28 +92,28 @@ export function CustomersPage() {
               </thead>
               <tbody>
                 {data?.items.map((c) => (
-                  <tr key={c.id} className="hover:bg-muted/40">
+                  <tr key={c.id} className="group">
                     <Td>
-                      <Link to={`/customers/${c.id}`} className="block min-w-40 font-medium hover:text-primary-strong hover:underline">
-                        {c.company ?? c.name}
-                      </Link>
-                      {c.company && <div className="text-xs text-muted-foreground">{c.name}</div>}
+                      <EntityCell name={c.company ?? c.name} to={`/customers/${c.id}`} sub={c.company ? c.name : undefined} />
                     </Td>
-                    <Td className="text-muted-foreground">
-                      <div>{c.email ?? '-'}</div>
-                      <div className="text-xs">{c.phone}</div>
-                    </Td>
-                    <Td className="whitespace-nowrap text-right font-medium">{formatRupiah(c.totalPaid)}</Td>
-                    <Td className="text-muted-foreground">{c._count?.transactions ?? 0}</Td>
                     <Td>
-                      <span className="flex items-center gap-2 whitespace-nowrap">
-                        <Avatar name={c.owner.name} />
-                        {c.owner.name}
-                      </span>
+                      <div className="font-medium">{c.email ?? '-'}</div>
+                      <div className="text-xs text-muted-foreground tabular-nums">{c.phone}</div>
                     </Td>
-                    <Td className="whitespace-nowrap text-muted-foreground">{formatDate(c.createdAt)}</Td>
+                    <Td className="text-right">
+                      <MoneyCell value={c.totalPaid} muted />
+                    </Td>
+                    <Td className="text-center">
+                      <CountPill value={c._count?.transactions ?? 0} />
+                    </Td>
                     <Td>
-                      <div className="flex justify-end gap-1">
+                      <PersonCell name={c.owner.name} />
+                    </Td>
+                    <Td>
+                      <DateCell date={c.createdAt} />
+                    </Td>
+                    <Td>
+                      <RowActions>
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -137,7 +135,7 @@ export function CustomersPage() {
                             </Button>
                           }
                         />
-                      </div>
+                      </RowActions>
                     </Td>
                   </tr>
                 ))}
