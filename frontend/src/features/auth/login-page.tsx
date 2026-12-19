@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { prefersReducedMotion } from '@/components/motion';
@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/context/auth';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 
@@ -23,9 +24,9 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 const DEMO = [
-  { label: 'Admin', email: 'admin@nexcrm.id' },
-  { label: 'Manajer', email: 'manajer@nexcrm.id' },
-  { label: 'Sales', email: 'andi@nexcrm.id' },
+  { label: 'Admin', email: 'admin@nexcrm.id', initials: 'AN', desc: 'Akses penuh' },
+  { label: 'Manajer', email: 'manajer@nexcrm.id', initials: 'RH', desc: 'Pantau tim' },
+  { label: 'Sales', email: 'andi@nexcrm.id', initials: 'AP', desc: 'Lead sendiri' },
 ];
 
 export function LoginPage() {
@@ -33,6 +34,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [serverError, setServerError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
 
   const {
     register,
@@ -79,64 +82,128 @@ export function LoginPage() {
     <div ref={scope} className="grid min-h-screen bg-background lg:grid-cols-[1.1fr_1fr]">
       <HeroPanel />
 
-      <div className="relative flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-[400px]">
-          <div className="login-in mb-10 flex items-center gap-2.5 lg:hidden">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-ink text-lg font-extrabold text-lime">N</div>
-            <span className="text-xl font-bold tracking-tight">NexCRM</span>
+      <div className="relative flex flex-col overflow-hidden">
+        {/* Latar halus: cahaya lime samar + pola titik, supaya sisi kanan tidak terasa kosong */}
+        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-[420px] rounded-full bg-lime/15 blur-[120px]" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"
+        />
+
+        {/* Pita atas versi HP: menggantikan panel kiri yang disembunyikan */}
+        <div className="login-in relative overflow-hidden bg-ink px-6 pb-8 pt-7 text-white lg:hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-10 top-4 size-48 rounded-full bg-lime/25 blur-[70px]" />
+          <div className="relative flex items-center gap-2.5">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-lime text-base font-extrabold text-ink">N</div>
+            <span className="text-lg font-bold tracking-tight">NexCRM</span>
           </div>
-          <p className="login-in inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-strong">
-            <span className="size-1.5 animate-pulse rounded-full bg-lime" /> Selamat datang kembali
+          <p className="relative mt-5 text-2xl font-extrabold leading-tight tracking-tight">
+            Semua pelanggan &amp; transaksi di <span className="text-lime">satu tempat.</span>
           </p>
-          <h1 className="login-in mt-4 text-[32px] font-extrabold leading-tight tracking-tight">Masuk ke akun Anda</h1>
-          <p className="login-in mt-2 text-sm text-muted-foreground">Kelola pelanggan, prospek, dan penjualan tim Anda.</p>
+        </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-4" noValidate>
-            {serverError && (
-              <div role="alert" className="rounded-xl bg-danger-soft px-3.5 py-3 text-sm text-danger">
-                {serverError}
+        <div className="relative flex flex-1 items-center justify-center p-6 sm:p-10">
+          <div className="w-full max-w-[420px]">
+            <p className="login-in inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-strong">
+              <span className="size-1.5 animate-pulse rounded-full bg-lime" /> Selamat datang kembali
+            </p>
+            <h1 className="login-in mt-4 text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Masuk ke akun Anda</h1>
+            <p className="login-in mt-2 text-sm text-muted-foreground">Kelola pelanggan, prospek, dan penjualan tim Anda.</p>
+
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-4" noValidate>
+              {serverError && (
+                <div role="alert" className="rounded-xl bg-danger-soft px-3.5 py-3 text-sm text-danger">
+                  {serverError}
+                </div>
+              )}
+              <div className="login-in">
+                <Field label="Email" htmlFor="email" error={errors.email?.message}>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="nama@perusahaan.com"
+                      className="h-12 pl-11"
+                      aria-invalid={!!errors.email}
+                      {...register('email')}
+                    />
+                  </div>
+                </Field>
               </div>
-            )}
-            <div className="login-in">
-              <Field label="Email" htmlFor="email" error={errors.email?.message}>
-                <Input id="email" type="email" autoComplete="email" className="h-12" aria-invalid={!!errors.email} {...register('email')} />
-              </Field>
-            </div>
-            <div className="login-in">
-              <Field label="Password" htmlFor="password" error={errors.password?.message}>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  className="h-12"
-                  aria-invalid={!!errors.password}
-                  {...register('password')}
-                />
-              </Field>
-            </div>
-            <Button type="submit" loading={isSubmitting} className="login-in mt-2 h-12 w-full text-[15px]">
-              Masuk <ArrowRight />
-            </Button>
-          </form>
+              <div className="login-in">
+                <Field label="Password" htmlFor="password" error={errors.password?.message}>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      placeholder="••••••••"
+                      className="h-12 px-11"
+                      aria-invalid={!!errors.password}
+                      {...register('password')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      aria-pressed={showPassword}
+                    >
+                      {showPassword ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+                    </button>
+                  </div>
+                </Field>
+              </div>
+              <Button type="submit" loading={isSubmitting} className="login-in group mt-2 h-12 w-full text-[15px]">
+                Masuk <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+              </Button>
+            </form>
 
-          <div className="login-in mt-8 rounded-2xl border border-dashed border-border bg-card/60 p-4">
-            <p className="text-[13px] font-semibold">Akun demo (password: password123)</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Klik salah satu untuk mengisi form otomatis.</p>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {DEMO.map((d) => (
-                <Button
-                  key={d.email}
-                  variant="outline"
-                  size="sm"
-                  className="hover:border-lime hover:bg-primary-soft"
-                  onClick={() => {
-                    setValue('email', d.email);
-                    setValue('password', 'password123');
-                  }}
-                >
-                  {d.label}
-                </Button>
-              ))}
+            <div className="login-in mt-10">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                atau coba akun demo
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2.5">
+                {DEMO.map((d) => {
+                  const active = picked === d.email;
+                  return (
+                    <button
+                      key={d.email}
+                      type="button"
+                      aria-label={d.label}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setValue('email', d.email, { shouldValidate: true });
+                        setValue('password', 'password123', { shouldValidate: true });
+                        setPicked(d.email);
+                      }}
+                      className={cn(
+                        'relative flex flex-col items-center gap-1.5 rounded-2xl border bg-card px-2 py-3.5 text-center shadow-card transition-all hover:-translate-y-0.5 hover:border-lime focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime',
+                        active ? 'border-lime ring-2 ring-lime/40' : 'border-border/70',
+                      )}
+                    >
+                      {active && (
+                        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-lime text-ink">
+                          <Check className="size-3" strokeWidth={3} />
+                        </span>
+                      )}
+                      <span className={cn('flex size-9 items-center justify-center rounded-full text-xs font-bold', active ? 'bg-lime text-ink' : 'bg-ink text-lime dark:bg-lime/15')}>
+                        {d.initials}
+                      </span>
+                      <span className="text-sm font-semibold">{d.label}</span>
+                      <span className="text-[11px] leading-none text-muted-foreground">{d.desc}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                Klik untuk mengisi form otomatis · password: <span className="font-semibold text-foreground">password123</span>
+              </p>
             </div>
           </div>
         </div>
