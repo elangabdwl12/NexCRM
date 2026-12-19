@@ -3,7 +3,7 @@ import { AuditAction, AuditEntity, Prisma } from '../generated/prisma/client.js'
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { assertOwner } from '../common/utils/access.js';
-import { FieldChange } from './audit.utils.js';
+import { FieldChange, maskIp } from './audit.utils.js';
 import { AuditQueryDto } from './dto/audit.dto.js';
 
 export interface AuditEntry {
@@ -46,7 +46,8 @@ export class AuditService {
           changes: entry.changes?.length ? (entry.changes as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
           actorId: entry.actor?.id ?? null,
           actorName: entry.actor?.name ?? 'Tidak dikenal',
-          ip: entry.ip ?? null,
+          // Di demo online IP disamarkan, karena semua pengunjung bisa membuka Riwayat.
+          ip: process.env.DEMO_MODE === 'true' ? maskIp(entry.ip) : (entry.ip ?? null),
         },
       });
     } catch (err) {

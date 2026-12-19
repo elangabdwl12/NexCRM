@@ -13,7 +13,7 @@
 | `backend/src/common/guards/rate-limit.guard.spec.ts` | Batas request per menit | 2 |
 | `backend/src/common/guards/demo-mode.guard.spec.ts` | Mode demo mengunci ganti password & kelola user | 2 |
 | `backend/src/demo/demo-reset.spec.ts` | Reset demo harian hanya dengan kunci rahasia & mode demo | 2 |
-| `backend/src/audit/audit.utils.spec.ts` | Hanya field yang berubah dicatat, normalisasi Decimal/Date, snapshot | 5 |
+| `backend/src/audit/audit.utils.spec.ts` | Hanya field yang berubah dicatat, normalisasi Decimal/Date, snapshot, penyamaran IP | 6 |
 | `backend/src/auth/auth.service.spec.ts` (audit) | Login gagal tercatat tanpa menyimpan password | 1 |
 | `frontend/src/lib/format.test.ts` | Format Rupiah, tanggal, waktu relatif, inisial | 5 |
 | `frontend/src/features/auth/login-page.test.tsx` | Validasi form login, tombol akun demo | 2 |
@@ -80,7 +80,7 @@ Jika ada yang gagal, Playwright menyimpan screenshot dan trace di `e2e/test-resu
 | Clickjacking, MIME sniffing, dll. | Header keamanan dari **helmet** | `main.ts` |
 | Konfigurasi salah di server | Aplikasi menolak start jika `DATABASE_URL` kosong atau `JWT_SECRET` kurang dari 32 karakter | `config/env.ts` |
 | Bocornya detail error database | Diubah menjadi pesan umum oleh exception filter | `prisma-exception.filter.ts` |
-| Perubahan data tidak bisa dilacak | **Audit log** otomatis (siapa, apa, kapan, nilai lama → baru), termasuk login gagal + IP; hanya bisa dibaca, password tidak pernah dicatat | `audit/` |
+| Perubahan data tidak bisa dilacak | **Audit log** otomatis (siapa, apa, kapan, nilai lama → baru), termasuk login gagal + IP; hanya bisa dibaca, password tidak pernah dicatat. Di demo online IP disamarkan (`36.72.x.x`) karena semua pengunjung memakai akun demo yang sama dan bisa membuka Riwayat | `audit/` |
 | Rahasia ikut ke GitHub | `.env` ada di `.gitignore`, contoh di `.env.example` | `.gitignore` |
 
 ### Kenapa cookie httpOnly, bukan localStorage?

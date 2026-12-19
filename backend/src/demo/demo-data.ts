@@ -272,7 +272,7 @@ function buildAuditLogs(
       entityType: AuditEntity.USER,
       entityId: u.id,
       entityLabel: u.name,
-      ip: '103.10.' + (20 + k) + '.' + (11 + k * 7),
+      ip: '103.10.x.x', // di demo IP selalu disamarkan
       createdAt: new Date(Date.now() - (k + 1) * 5 * 3600_000),
     });
   });
@@ -282,7 +282,7 @@ function buildAuditLogs(
     entityType: AuditEntity.USER,
     entityId: users[0].id,
     entityLabel: users[0].email,
-    ip: '45.83.112.9',
+    ip: '45.83.x.x',
     createdAt: new Date(Date.now() - 26 * 3600_000),
   });
 
