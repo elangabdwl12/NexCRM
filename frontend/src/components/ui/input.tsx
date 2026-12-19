@@ -16,7 +16,7 @@ Textarea.displayName = 'Textarea';
 
 /** Select bawaan browser yang diberi gaya: ringan dan aksesibel di HP. */
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, ...props }, ref) => <select ref={ref} className={cn(fieldClass, 'h-10 pr-8', className)} {...props} />,
+  ({ className, ...props }, ref) => <select ref={ref} className={cn(fieldClass, 'nx-select h-10 appearance-none pr-9', className)} {...props} />,
 );
 Select.displayName = 'Select';
 

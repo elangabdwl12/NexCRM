@@ -7,13 +7,12 @@ import { api } from '@/lib/api';
 import { TRANSACTION_STATUS } from '@/lib/constants';
 import { formatDate, formatRupiah, formatRupiahShort } from '@/lib/format';
 import type { Paginated, Transaction, TransactionStatus } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
-import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StatusBadge } from '@/components/common';
+import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StatusBadge, FilterTabs } from '@/components/common';
 import { StatCard } from '@/components/stat-card';
 import { TransactionFormDialog } from './transaction-form-dialog';
 
@@ -85,25 +84,16 @@ export function TransactionsPage() {
             }}
             placeholder="Cari invoice atau pelanggan"
           />
-          <div className="flex gap-1 overflow-x-auto text-sm [scrollbar-width:none]" role="tablist" aria-label="Filter status">
-            {[{ value: '' as const, label: 'Semua' }, ...Object.entries(TRANSACTION_STATUS).map(([value, s]) => ({ value: value as TransactionStatus, label: s.label }))].map((s) => (
-              <button
-                key={s.value}
-                role="tab"
-                aria-selected={status === s.value}
-                onClick={() => {
-                  setStatus(s.value);
-                  setPage(1);
-                }}
-                className={cn(
-                  'whitespace-nowrap border-b-2 px-3 py-2.5',
-                  status === s.value ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <FilterTabs
+            id="filter-status"
+            label="Filter status"
+            value={status}
+            options={[{ value: '' as const, label: 'Semua' }, ...Object.entries(TRANSACTION_STATUS).map(([value, s]) => ({ value: value as TransactionStatus, label: s.label }))]}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+          />
         </div>
 
         {error ? (

@@ -7,7 +7,6 @@ import { api } from '@/lib/api';
 import { STAGES } from '@/lib/constants';
 import { formatDate, formatRupiah } from '@/lib/format';
 import type { Lead, LeadStage, Paginated } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/auth';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useUserOptions } from '@/hooks/use-user-options';
@@ -17,7 +16,7 @@ import { Select } from '@/components/ui/input';
 import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
-import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StageBadge } from '@/components/common';
+import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StageBadge, FilterTabs } from '@/components/common';
 import { LeadFormDialog } from './lead-form-dialog';
 
 export function LeadsPage() {
@@ -97,27 +96,16 @@ export function LeadsPage() {
               </Select>
             )}
           </div>
-          <div className="flex gap-1 overflow-x-auto text-sm [scrollbar-width:none]" role="tablist" aria-label="Filter tahap">
-            {[{ value: '' as const, label: 'Semua' }, ...STAGES].map((s) => (
-              <button
-                key={s.value}
-                role="tab"
-                aria-selected={stage === s.value}
-                onClick={() => {
-                  setStage(s.value);
-                  setPage(1);
-                }}
-                className={cn(
-                  'whitespace-nowrap border-b-2 px-3 py-2.5',
-                  stage === s.value
-                    ? 'border-primary font-medium text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <FilterTabs
+            id="filter-tahap"
+            label="Filter tahap"
+            value={stage}
+            options={[{ value: '' as const, label: 'Semua' }, ...STAGES]}
+            onChange={(v) => {
+              setStage(v);
+              setPage(1);
+            }}
+          />
         </div>
 
         {error ? (

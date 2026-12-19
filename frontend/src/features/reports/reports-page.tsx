@@ -223,7 +223,7 @@ export function ReportsPage() {
                     <Tooltip
                       formatter={(v) => [formatRupiah(Number(v)), 'Pendapatan']}
                       labelFormatter={(l) => periodLabel(String(l))}
-                      contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13 }}
+                      contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, fontSize: 13, boxShadow: 'var(--shadow-lift)', padding: '8px 12px' }}
                     />
                     <Area type="monotone" dataKey="revenue" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#revFill)" />
                   </AreaChart>

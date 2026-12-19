@@ -28,11 +28,19 @@ createRoot(document.getElementById('root')!).render(
           <BrowserRouter>
             <AuthProvider>
               <App />
+              {/* Notifikasi bergaya NexCRM: kartu putih/gelap, ikon lime untuk sukses */}
               <Toaster
                 position="top-right"
-                richColors
                 closeButton
-                toastOptions={{ className: '!rounded-xl !font-sans' }}
+                toastOptions={{
+                  classNames: {
+                    toast: '!rounded-xl !border-border !bg-card !text-foreground !shadow-lift !font-sans !gap-2.5',
+                    description: '!text-muted-foreground',
+                    success: '[&_[data-icon]]:!text-primary-strong !border-l-4 !border-l-lime',
+                    error: '[&_[data-icon]]:!text-danger !border-l-4 !border-l-danger',
+                    closeButton: '!bg-card !border-border !text-muted-foreground',
+                  },
+                }}
               />
             </AuthProvider>
           </BrowserRouter>

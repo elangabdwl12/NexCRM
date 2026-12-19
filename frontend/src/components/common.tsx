@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { stageInfo, TRANSACTION_STATUS } from '@/lib/constants';
 import type { LeadStage, TransactionStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { motion } from 'motion/react';
 
 /** Judul halaman + deskripsi + tombol aksi di kanan. */
 export function PageHeader({
@@ -65,6 +66,69 @@ export function SearchInput({
   );
 }
 
+/**
+ * Tab filter berbentuk "segmented control". Penanda tab aktif meluncur (Motion layoutId).
+ * Tetap memakai role tablist/tab agar terbaca pembaca layar.
+ */
+export function FilterTabs<T extends string>({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+      <div className="inline-flex gap-1 rounded-xl bg-muted p-1 text-[13px]" role="tablist" aria-label={label}>
+        {options.map((o) => {
+          const active = value === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange(o.value)}
+              className={cn(
+                'relative whitespace-nowrap rounded-lg px-3.5 py-1.5 font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring',
+                active ? 'text-white dark:text-ink' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId={`tab-${id}`}
+                  className="absolute inset-0 rounded-lg bg-ink shadow-sm dark:bg-lime"
+                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                />
+              )}
+              <span className="relative">{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Nomor halaman yang ditampilkan: 1 … 4 5 6 … 10 */
+export function pageList(page: number, pages: number): (number | '…')[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const set = new Set([1, pages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pages));
+  const sorted = [...set].sort((a, b) => a - b);
+  const out: (number | '…')[] = [];
+  sorted.forEach((p, i) => {
+    if (i > 0 && p - sorted[i - 1] > 1) out.push('…');
+    out.push(p);
+  });
+  return out;
+}
+
 export function Pagination({
   page,
   pageSize,
@@ -80,48 +144,75 @@ export function Pagination({
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3 text-[13px] text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-4 py-3 text-[13px] text-muted-foreground">
       <span>
-        {from}–{to} dari {total}
+        Menampilkan <span className="font-semibold text-foreground">{from}–{to}</span> dari{' '}
+        <span className="font-semibold text-foreground">{total}</span>
       </span>
-      <div className="flex items-center gap-1">
-        <Button variant="outline" size="icon-sm" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Halaman sebelumnya">
+      <nav className="flex items-center gap-1" aria-label="Paginasi">
+        <Button variant="ghost" size="icon-sm" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Halaman sebelumnya">
           <ChevronLeft />
         </Button>
-        <span className="px-2">
-          {page} / {pages}
-        </span>
-        <Button variant="outline" size="icon-sm" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="Halaman berikutnya">
+        {pageList(page, pages).map((p, i) =>
+          p === '…' ? (
+            <span key={`gap-${i}`} className="px-1.5">
+              …
+            </span>
+          ) : (
+            <button
+              key={p}
+              type="button"
+              onClick={() => onChange(p)}
+              aria-current={p === page ? 'page' : undefined}
+              aria-label={`Halaman ${p}`}
+              className={cn(
+                'size-8 rounded-lg text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                p === page ? 'bg-ink text-white dark:bg-lime dark:text-ink' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              {p}
+            </button>
+          ),
+        )}
+        <Button variant="ghost" size="icon-sm" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="Halaman berikutnya">
           <ChevronRight />
         </Button>
-      </div>
+      </nav>
     </div>
   );
 }
 
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <div className="mb-1 rounded-full bg-muted p-3 text-muted-foreground">
-        <Inbox className="size-5" />
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center"
+    >
+      <div className="relative mb-2">
+        <span className="absolute inset-0 animate-ping rounded-2xl bg-lime/30 [animation-duration:2.4s]" aria-hidden="true" />
+        <div className="relative flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary-strong ring-8 ring-primary-soft/40">
+          <Inbox className="size-6" />
+        </div>
       </div>
-      <p className="font-semibold">{title}</p>
+      <p className="text-[15px] font-bold">{title}</p>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
-      {action && <div className="mt-2">{action}</div>}
-    </div>
+      {action && <div className="mt-3">{action}</div>}
+    </motion.div>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-      <div className="rounded-full bg-danger-soft p-3 text-danger">
-        <AlertTriangle className="size-5" />
+    <div role="alert" className="flex flex-col items-center gap-2 px-6 py-16 text-center">
+      <div className="mb-2 flex size-14 items-center justify-center rounded-2xl bg-danger-soft text-danger ring-8 ring-danger-soft/40">
+        <AlertTriangle className="size-6" />
       </div>
-      <p className="font-semibold">Gagal memuat data</p>
+      <p className="text-[15px] font-bold">Gagal memuat data</p>
       <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
       {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry} className="mt-2">
+        <Button variant="outline" size="sm" onClick={onRetry} className="mt-3">
           Coba lagi
         </Button>
       )}

@@ -6,13 +6,12 @@ import { api } from '@/lib/api';
 import { ACTIVITY_TYPES } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
 import type { Activity, ActivityType, Paginated } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState, ErrorState, PageHeader, Pagination, SearchInput } from '@/components/common';
+import { EmptyState, ErrorState, PageHeader, Pagination, SearchInput, FilterTabs } from '@/components/common';
 import { ActivityFormDialog } from './activity-form-dialog';
 import { ACTIVITY_ICONS } from './activity-timeline';
 
@@ -50,25 +49,16 @@ export function ActivitiesPage() {
             }}
             placeholder="Cari judul aktivitas"
           />
-          <div className="flex gap-1 overflow-x-auto text-sm [scrollbar-width:none]" role="tablist" aria-label="Filter jenis">
-            {[{ value: '' as const, label: 'Semua' }, ...(Object.keys(ACTIVITY_TYPES) as ActivityType[]).map((t) => ({ value: t, label: ACTIVITY_TYPES[t] }))].map((t) => (
-              <button
-                key={t.value}
-                role="tab"
-                aria-selected={type === t.value}
-                onClick={() => {
-                  setType(t.value);
-                  setPage(1);
-                }}
-                className={cn(
-                  'whitespace-nowrap border-b-2 px-3 py-2.5',
-                  type === t.value ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <FilterTabs
+            id="filter-jenis"
+            label="Filter jenis"
+            value={type}
+            options={[{ value: '' as const, label: 'Semua' }, ...(Object.keys(ACTIVITY_TYPES) as ActivityType[]).map((t) => ({ value: t, label: ACTIVITY_TYPES[t] }))]}
+            onChange={(v) => {
+              setType(v);
+              setPage(1);
+            }}
+          />
         </div>
 
         {error ? (
@@ -83,14 +73,14 @@ export function ActivitiesPage() {
           <EmptyState title="Belum ada aktivitas" />
         ) : (
           <>
-            <ul className="divide-y">
+            <ul className="nx-stagger divide-y divide-border/60">
               {data?.items.map((a) => {
                 const Icon = ACTIVITY_ICONS[a.type];
                 const target = a.lead ?? a.customer;
                 const href = a.lead ? `/leads/${a.lead.id}` : a.customer ? `/customers/${a.customer.id}` : '#';
                 return (
-                  <li key={a.id} className="flex items-start gap-3 px-4 py-3.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
+                  <li key={a.id} className="flex items-start gap-3 px-4 py-3.5 transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--lime)_7%,transparent)]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-lime dark:bg-lime dark:text-ink">
                       <Icon className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">

@@ -105,7 +105,9 @@ export function DashboardPage() {
                         contentStyle={{
                           background: 'var(--card)',
                           border: '1px solid var(--border)',
-                          borderRadius: 8,
+                          borderRadius: 12,
+                          boxShadow: 'var(--shadow-lift)',
+                          padding: '8px 12px',
                           fontSize: 13,
                         }}
                       />

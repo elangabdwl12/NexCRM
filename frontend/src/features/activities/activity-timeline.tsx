@@ -32,12 +32,12 @@ export function ActivityTimeline({ activities, invalidateKey }: { activities: Ac
   }
 
   return (
-    <ol className="relative flex flex-col gap-5 before:absolute before:bottom-2 before:left-4 before:top-2 before:w-px before:bg-border">
+    <ol className="nx-stagger relative flex flex-col gap-5 before:absolute before:bottom-2 before:left-4 before:top-2 before:w-0.5 before:rounded-full before:bg-gradient-to-b before:from-lime before:via-border before:to-transparent">
       {activities.map((a) => {
         const Icon = ACTIVITY_ICONS[a.type];
         return (
           <li key={a.id} className="relative flex gap-3">
-            <span className="z-10 flex size-8 shrink-0 items-center justify-center rounded-full border bg-card text-primary-strong">
+            <span className="z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-lime ring-4 ring-card dark:bg-lime dark:text-ink">
               <Icon className="size-4" />
             </span>
             <div className="min-w-0 flex-1 pt-1">

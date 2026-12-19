@@ -108,15 +108,15 @@ export function PipelinePage() {
                   onDragLeave={() => setDragOver(null)}
                   onDrop={(e) => handleDrop(stage.value, e)}
                   className={cn(
-                    'flex min-h-[60vh] flex-col rounded-xl border bg-muted/50 p-2 transition-colors',
-                    dragOver === stage.value && 'border-primary bg-primary-soft',
+                    'flex min-h-[60vh] flex-col rounded-2xl border border-border/60 bg-muted/60 p-2 transition-[background-color,border-color,box-shadow] duration-200',
+                    dragOver === stage.value && 'border-lime bg-primary-soft shadow-[inset_0_0_0_2px_var(--lime)]',
                   )}
                 >
                   <header className="flex items-center justify-between px-2 py-2">
                     <div className="flex items-center gap-2">
-                      <span className="size-2 rounded-full" style={{ background: stage.color }} aria-hidden="true" />
-                      <h2 className="text-sm font-semibold">{stage.label}</h2>
-                      <span className="text-xs text-muted-foreground">{items.length}</span>
+                      <span className="size-2.5 rounded-full ring-4 ring-card" style={{ background: stage.color }} aria-hidden="true" />
+                      <h2 className="text-sm font-bold">{stage.label}</h2>
+                      <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-muted-foreground shadow-card">{items.length}</span>
                     </div>
                     <Button
                       variant="ghost"
@@ -135,13 +135,13 @@ export function PipelinePage() {
 
                   <div className="flex flex-1 flex-col gap-2">
                     {isLoading &&
-                      Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-lg" />)}
+                      Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
                     {items.map((lead) => (
                       <article
                         key={lead.id}
                         draggable
                         onDragStart={(e) => e.dataTransfer.setData('text/plain', lead.id)}
-                        className="cursor-grab rounded-lg border bg-card p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing"
+                        className="nx-card-lift cursor-grab rounded-xl border border-border/60 bg-card p-3.5 shadow-card active:cursor-grabbing"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <Link to={`/leads/${lead.id}`} className="min-w-0 text-sm font-semibold hover:text-primary-strong">
@@ -174,7 +174,7 @@ export function PipelinePage() {
                       </article>
                     ))}
                     {!isLoading && items.length === 0 && (
-                      <p className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">
+                      <p className="rounded-xl border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
                         Seret kartu ke sini
                       </p>
                     )}

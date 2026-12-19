@@ -60,7 +60,7 @@ export function LeadDetailPage() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{lead.name}</h1>
+            <h1 className="text-[26px] font-extrabold tracking-tight sm:text-[30px]">{lead.name}</h1>
             <StageBadge stage={lead.stage} />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -95,7 +95,7 @@ export function LeadDetailPage() {
           <CardContent className="flex flex-col gap-4">
             {info.map(([Icon, label, value]) => (
               <div key={label} className="flex gap-3 text-sm">
-                <Icon className="mt-0.5 size-4 text-muted-foreground" />
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Icon className="size-4" /></span>
                 <div>
                   <div className="text-xs text-muted-foreground">{label}</div>
                   <div className="font-medium">{value}</div>

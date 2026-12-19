@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/** Kotak abu-abu berkedip sebagai placeholder saat data dimuat. */
+/** Placeholder saat data dimuat, dengan kilau (shimmer) yang bergerak. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-md bg-muted', className)} />;
+  return <div className={cn('nx-shimmer rounded-xl bg-muted', className)} />;
 }
