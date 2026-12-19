@@ -128,6 +128,7 @@ NexCRM/
 7. [Testing & keamanan](docs/07-testing-keamanan.md)
 8. [Glosarium & latihan](docs/08-glosarium-latihan.md)
 9. [Laporan review kode (English)](docs/09-code-review.md)
+10. [Pemahaman teknis & latihan wawancara](docs/10-pemahaman-teknis.md)
 
 ## Cara proyek ini dibuat
 
