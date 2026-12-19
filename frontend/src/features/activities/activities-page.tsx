@@ -90,7 +90,7 @@ export function ActivitiesPage() {
                 const href = a.lead ? `/leads/${a.lead.id}` : a.customer ? `/customers/${a.customer.id}` : '#';
                 return (
                   <li key={a.id} className="flex items-start gap-3 px-4 py-3.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
                       <Icon className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ export function ActivitiesPage() {
                       </p>
                       {a.description && <p className="mt-0.5 truncate text-sm text-muted-foreground">{a.description}</p>}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        <Link to={href} className="font-medium text-foreground hover:text-primary hover:underline">
+                        <Link to={href} className="font-medium text-foreground hover:text-primary-strong hover:underline">
                           {target?.company ?? target?.name}
                         </Link>{' '}
                         · {formatDate(a.date)}

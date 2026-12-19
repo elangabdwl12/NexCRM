@@ -153,7 +153,7 @@ export function LeadsPage() {
                 {data?.items.map((lead) => (
                   <tr key={lead.id} className="hover:bg-muted/40">
                     <Td>
-                      <Link to={`/leads/${lead.id}`} className="block min-w-40 font-medium hover:text-primary hover:underline">
+                      <Link to={`/leads/${lead.id}`} className="block min-w-40 font-medium hover:text-primary-strong hover:underline">
                         {lead.name}
                       </Link>
                       <div className="text-xs text-muted-foreground">{lead.company ?? lead.email ?? '-'}</div>

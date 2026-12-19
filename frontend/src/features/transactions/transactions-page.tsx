@@ -70,9 +70,9 @@ export function TransactionsPage() {
       />
 
       <div className="mb-4 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total lunas" value={formatRupiahShort(data?.summary.PAID ?? 0)} />
-        <StatCard label="Menunggu pembayaran" value={formatRupiahShort(data?.summary.PENDING ?? 0)} />
-        <StatCard label="Jatuh tempo" value={formatRupiahShort(data?.summary.OVERDUE ?? 0)} />
+        <StatCard label="Total lunas" value={data?.summary.PAID ?? 0} format={formatRupiahShort} highlight />
+        <StatCard label="Menunggu pembayaran" value={data?.summary.PENDING ?? 0} format={formatRupiahShort} />
+        <StatCard label="Jatuh tempo" value={data?.summary.OVERDUE ?? 0} format={formatRupiahShort} />
       </div>
 
       <Card>
@@ -140,7 +140,7 @@ export function TransactionsPage() {
                       <div className="text-xs text-muted-foreground">{t.description ?? '-'}</div>
                     </Td>
                     <Td>
-                      <Link to={`/customers/${t.customerId}`} className="hover:text-primary hover:underline">
+                      <Link to={`/customers/${t.customerId}`} className="hover:text-primary-strong hover:underline">
                         {t.customer?.company ?? t.customer?.name}
                       </Link>
                     </Td>

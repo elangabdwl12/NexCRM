@@ -25,8 +25,10 @@ Catatan demo: silakan tambah atau ubah data; semua data demo **di-reset otomatis
 | ![Dashboard](docs/screenshots/dashboard.jpg) | ![Pipeline](docs/screenshots/pipeline.jpg) |
 | **Laporan penjualan** | **Profil & ganti password** |
 | ![Laporan](docs/screenshots/reports.jpg) | ![Profil](docs/screenshots/profile.jpg) |
-| **Leads (mode gelap)** | **Login (mode gelap)** |
-| ![Leads](docs/screenshots/leads-dark.jpg) | ![Login](docs/screenshots/login-dark.jpg) |
+| **Dashboard (mode gelap)** | **Leads (mode gelap)** |
+| ![Dashboard gelap](docs/screenshots/dashboard-dark.jpg) | ![Leads](docs/screenshots/leads-dark.jpg) |
+| **Login** | **Tampilan HP** |
+| ![Login](docs/screenshots/login.jpg) | <img src="docs/screenshots/mobile-dashboard.jpg" alt="Dashboard di HP" width="260" /> |
 
 ## Fitur
 
@@ -49,6 +51,7 @@ Catatan demo: silakan tambah atau ubah data; semua data demo **di-reset otomatis
 ## Tech stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, komponen gaya shadcn/ui (Radix UI), TanStack Query, React Hook Form + Zod, Recharts, React Router
+- **Animasi & desain:** GSAP (angka berjalan, intro login), Motion (transisi halaman, stagger kartu, menu aktif), Lenis (smooth scroll), font Plus Jakarta Sans, palet #1f2937 / #a3e635 / #f3f4f6
 - **Backend:** NestJS 12 (TypeScript), Prisma 7 ORM, JWT, bcrypt, class-validator
 - **Database:** PostgreSQL
 - **Testing:** Vitest (backend & frontend), Testing Library, Playwright (end-to-end)

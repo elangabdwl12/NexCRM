@@ -23,10 +23,10 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]" />
+      <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border bg-card shadow-xl focus:outline-none',
+          'fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 anim-pop flex-col rounded-2xl border bg-card shadow-lift focus:outline-none',
           className,
         )}
         aria-describedby={description ? undefined : undefined}

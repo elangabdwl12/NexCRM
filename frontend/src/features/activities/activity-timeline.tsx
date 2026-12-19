@@ -37,7 +37,7 @@ export function ActivityTimeline({ activities, invalidateKey }: { activities: Ac
         const Icon = ACTIVITY_ICONS[a.type];
         return (
           <li key={a.id} className="relative flex gap-3">
-            <span className="z-10 flex size-8 shrink-0 items-center justify-center rounded-full border bg-card text-primary">
+            <span className="z-10 flex size-8 shrink-0 items-center justify-center rounded-full border bg-card text-primary-strong">
               <Icon className="size-4" />
             </span>
             <div className="min-w-0 flex-1 pt-1">

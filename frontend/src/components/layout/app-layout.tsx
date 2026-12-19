@@ -27,6 +27,8 @@ import { ROLES } from '@/lib/constants';
 import { formatDate, formatRupiah } from '@/lib/format';
 import type { DashboardSummary, Role } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { AnimatePresence, motion } from 'motion/react';
+import { EASE, PageTransition } from '@/components/motion';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -67,7 +69,14 @@ function StartupLoader() {
   }, []);
   return (
     <div className="flex h-screen flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
-      <Loader2 className="size-6 animate-spin" aria-label="Memuat" />
+      <motion.div
+        className="flex size-12 items-center justify-center rounded-2xl bg-ink text-lg font-extrabold text-lime"
+        animate={{ scale: [1, 1.08, 1] }}
+        transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        N
+      </motion.div>
+      <Loader2 className="size-5 animate-spin" aria-label="Memuat" />
       {slow && (
         <p className="max-w-xs text-sm" role="status">
           Server demo sedang dinyalakan. Biasanya butuh sekitar 1 menit, mohon tunggu.
@@ -86,15 +95,26 @@ export function AppLayout() {
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   return (
-    <div className="min-h-screen lg:pl-56">
+    <div className="min-h-screen lg:pl-64">
       {/* Latar gelap saat sidebar mobile terbuka */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            className="fixed inset-0 z-30 bg-ink/50 backdrop-blur-sm lg:hidden"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          />
+        )}
+      </AnimatePresence>
       <Sidebar open={mobileOpen} onClose={() => setMobileOpen(false)} role={user.role} />
       <Topbar onMenu={() => setMobileOpen(true)} />
-      <main className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
-        <Outlet />
+      <main className="mx-auto w-full max-w-[1320px] p-4 sm:p-6 lg:p-8">
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
     </div>
   );
@@ -104,21 +124,30 @@ function Sidebar({ open, onClose, role }: { open: boolean; onClose: () => void; 
   return (
     <aside
       className={cn(
-        'fixed inset-y-0 left-0 z-40 flex w-56 flex-col border-r bg-card transition-transform lg:translate-x-0',
+        'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0',
         open ? 'translate-x-0' : '-translate-x-full',
       )}
       aria-label="Navigasi utama"
     >
-      <div className="flex h-16 items-center justify-between px-5">
+      <div className="flex h-[72px] items-center justify-between px-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground">N</div>
-          <span className="text-base font-bold">NexCRM</span>
+          <div className="flex size-9 items-center justify-center rounded-xl bg-lime text-base font-extrabold text-ink shadow-[0_0_24px_-4px_rgb(163_230_53/0.6)]">
+            N
+          </div>
+          <span className="text-lg font-bold tracking-tight text-white">NexCRM</span>
         </div>
-        <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onClose} aria-label="Tutup menu">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-sidebar-foreground hover:bg-sidebar-muted hover:text-white lg:hidden"
+          onClick={onClose}
+          aria-label="Tutup menu"
+        >
           <X />
         </Button>
       </div>
-      <nav className="flex flex-1 flex-col gap-0.5 px-3 py-2">
+      <p className="px-6 pb-2 pt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/50">Menu</p>
+      <nav className="flex flex-1 flex-col gap-1 px-3">
         {NAV.filter((n) => !n.roles || n.roles.includes(role)).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -127,18 +156,42 @@ function Sidebar({ open, onClose, role }: { open: boolean; onClose: () => void; 
             onClick={onClose}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                isActive ? 'bg-primary-soft text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-lime',
+                isActive ? 'text-ink' : 'hover:bg-sidebar-muted hover:text-white',
               )
             }
           >
-            <Icon className="size-4" />
-            {label}
+            {({ isActive }) => (
+              <>
+                {/* layoutId: penanda menu aktif "meluncur" ke menu yang baru dipilih */}
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active"
+                    className="absolute inset-0 rounded-xl bg-lime"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <Icon className="relative size-[18px] transition-transform duration-200 group-hover:scale-110" />
+                <span className="relative">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
-      <div className="m-3 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-        Masuk sebagai <span className="font-semibold text-foreground">{ROLES[role]}</span>
+      <div className="m-4 rounded-2xl bg-sidebar-muted p-4">
+        <p className="text-xs text-sidebar-foreground/70">Masuk sebagai</p>
+        <p className="mt-0.5 text-sm font-semibold text-white">{ROLES[role]}</p>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <motion.div
+            className="h-full rounded-full bg-lime"
+            initial={{ width: 0 }}
+            animate={{ width: role === 'ADMIN' ? '100%' : role === 'MANAGER' ? '70%' : '40%' }}
+            transition={{ duration: 1, ease: EASE, delay: 0.3 }}
+          />
+        </div>
+        <p className="mt-2 text-[11px] text-sidebar-foreground/60">
+          {role === 'ADMIN' ? 'Akses penuh' : role === 'MANAGER' ? 'Akses tim' : 'Akses data sendiri'}
+        </p>
       </div>
     </aside>
   );
@@ -160,7 +213,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
   const overdue = alerts.filter((t) => t.status === 'OVERDUE').length;
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-20 flex h-[72px] items-center gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
       <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Buka menu">
         <Menu />
       </Button>
@@ -173,14 +226,14 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           navigate(`/leads?search=${encodeURIComponent(search)}`);
         }}
       >
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari lead, perusahaan, email..."
           aria-label="Cari lead"
-          className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-11 w-full rounded-xl border border-border/70 bg-card pl-10 pr-3 text-sm shadow-card transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/25"
         />
       </form>
 
@@ -196,8 +249,9 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
               {alerts.length > 0 && (
                 <span
                   className={cn(
-                    'absolute right-2 top-2 size-2 rounded-full ring-2 ring-card',
-                    overdue ? 'bg-danger' : 'bg-primary',
+                    'animate-pulse',
+                    'absolute right-2 top-2 size-2 rounded-full ring-2 ring-background',
+                    overdue ? 'bg-danger' : 'bg-lime',
                   )}
                 />
               )}
@@ -224,11 +278,11 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="ml-1 flex items-center gap-2 rounded-lg p-1.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="ml-1 flex items-center gap-2.5 rounded-xl border border-transparent p-1.5 pr-2.5 transition-colors duration-200 hover:border-border hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Menu profil"
             >
-              <Avatar name={user!.name} className="size-8" />
-              <span className="hidden text-left text-sm leading-tight md:block">
+              <Avatar name={user!.name} className="size-9 bg-ink text-lime dark:bg-lime dark:text-ink" />
+              <span className="hidden whitespace-nowrap text-left text-sm leading-tight md:block">
                 <span className="block font-semibold">{user!.name}</span>
                 <span className="block text-xs text-muted-foreground">{ROLES[user!.role]}</span>
               </span>

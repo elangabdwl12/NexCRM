@@ -46,7 +46,7 @@ export function LeadDetailPage() {
 
   const info: [React.ElementType, string, React.ReactNode][] = [
     [Building2, 'Perusahaan', lead.company ?? '-'],
-    [Mail, 'Email', lead.email ? <a href={`mailto:${lead.email}`} className="text-primary hover:underline">{lead.email}</a> : '-'],
+    [Mail, 'Email', lead.email ? <a href={`mailto:${lead.email}`} className="text-primary-strong hover:underline">{lead.email}</a> : '-'],
     [Phone, 'Telepon', lead.phone ?? '-'],
     [UserRound, 'Pemilik', lead.owner.name],
   ];
@@ -111,7 +111,7 @@ export function LeadDetailPage() {
             {lead.customer && (
               <Link
                 to={`/customers/${lead.customer.id}`}
-                className="rounded-lg border border-dashed p-3 text-sm font-medium text-primary hover:bg-primary-soft"
+                className="rounded-lg border border-dashed p-3 text-sm font-medium text-primary-strong hover:bg-primary-soft"
               >
                 Lihat sebagai pelanggan →
               </Link>

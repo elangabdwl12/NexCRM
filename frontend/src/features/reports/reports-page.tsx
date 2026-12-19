@@ -159,26 +159,29 @@ export function ReportsPage() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Pendapatan"
-              value={formatRupiahShort(s.revenue)}
+              value={s.revenue}
+              format={formatRupiahShort}
+              highlight
               change={s.revenueChange}
               hint="dari periode sebelumnya"
               icon={<CircleDollarSign />}
             />
             <StatCard
               label="Invoice lunas"
-              value={String(s.paidInvoices)}
+              value={s.paidInvoices}
               hint={`rata-rata ${formatRupiahShort(s.averageInvoice)}`}
               icon={<FileCheck2 />}
             />
             <StatCard
               label="Deal ditutup"
-              value={String(s.won)}
+              value={s.won}
               hint={`senilai ${formatRupiahShort(s.wonValue)} · ${s.lost} gagal`}
               icon={<Handshake />}
             />
             <StatCard
               label="Tingkat konversi"
-              value={`${s.conversionRate.toLocaleString('id-ID')}%`}
+              value={s.conversionRate}
+              format={(n) => `${(Math.round(n * 10) / 10).toLocaleString('id-ID')}%`}
               hint={`${s.newLeads} lead baru masuk`}
               icon={<Percent />}
             />
@@ -197,8 +200,8 @@ export function ReportsPage() {
                   <AreaChart data={data.trend.points} margin={{ left: 8, right: 8 }}>
                     <defs>
                       <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.25} />
-                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--lime)" stopOpacity={0.45} />
+                        <stop offset="100%" stopColor="var(--lime)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -222,7 +225,7 @@ export function ReportsPage() {
                       labelFormatter={(l) => periodLabel(String(l))}
                       contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13 }}
                     />
-                    <Area type="monotone" dataKey="revenue" stroke="var(--primary)" strokeWidth={2} fill="url(#revFill)" />
+                    <Area type="monotone" dataKey="revenue" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#revFill)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -308,7 +311,7 @@ export function ReportsPage() {
                 {data.topCustomers.map((c, i) => (
                   <div key={c.id} className="flex items-center gap-3 text-sm">
                     <span className="w-4 text-xs font-semibold text-muted-foreground">{i + 1}</span>
-                    <Link to={`/customers/${c.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-primary hover:underline">
+                    <Link to={`/customers/${c.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-primary-strong hover:underline">
                       {c.name}
                     </Link>
                     <span className="text-xs text-muted-foreground">{c.invoices} invoice</span>

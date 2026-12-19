@@ -144,7 +144,7 @@ export function PipelinePage() {
                         className="cursor-grab rounded-lg border bg-card p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <Link to={`/leads/${lead.id}`} className="min-w-0 text-sm font-semibold hover:text-primary">
+                          <Link to={`/leads/${lead.id}`} className="min-w-0 text-sm font-semibold hover:text-primary-strong">
                             <span className="line-clamp-2">{lead.company ?? lead.name}</span>
                           </Link>
                           <DropdownMenu>

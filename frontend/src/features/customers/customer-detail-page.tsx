@@ -86,7 +86,7 @@ export function CustomerDetailPage() {
             <CardContent className="flex flex-col gap-3">
               {c.leads?.length === 0 && <p className="text-sm text-muted-foreground">Tidak ada lead terkait.</p>}
               {c.leads?.map((l) => (
-                <Link key={l.id} to={`/leads/${l.id}`} className="flex items-center justify-between gap-2 text-sm hover:text-primary">
+                <Link key={l.id} to={`/leads/${l.id}`} className="flex items-center justify-between gap-2 text-sm hover:text-primary-strong">
                   <span>{formatRupiah(l.value)}</span>
                   <StageBadge stage={l.stage} />
                 </Link>

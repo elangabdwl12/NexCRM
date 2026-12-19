@@ -96,7 +96,7 @@ export function CustomersPage() {
                 {data?.items.map((c) => (
                   <tr key={c.id} className="hover:bg-muted/40">
                     <Td>
-                      <Link to={`/customers/${c.id}`} className="block min-w-40 font-medium hover:text-primary hover:underline">
+                      <Link to={`/customers/${c.id}`} className="block min-w-40 font-medium hover:text-primary-strong hover:underline">
                         {c.company ?? c.name}
                       </Link>
                       {c.company && <div className="text-xs text-muted-foreground">{c.name}</div>}

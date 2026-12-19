@@ -85,7 +85,7 @@ export function ProfilePage() {
               <p className="text-lg font-semibold">{user.name}</p>
               <p className="text-sm text-muted-foreground">{user.email}</p>
             </div>
-            <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">{ROLES[user.role]}</span>
+            <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-strong">{ROLES[user.role]}</span>
             {user.createdAt && <p className="text-xs text-muted-foreground">Bergabung {formatDate(user.createdAt)}</p>}
           </CardContent>
         </Card>

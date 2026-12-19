@@ -10,7 +10,7 @@ export function DropdownMenuContent({ className, align = 'end', ...props }: Menu
       <Menu.Content
         align={align}
         sideOffset={6}
-        className={cn('z-50 min-w-48 rounded-lg border bg-card p-1 text-sm shadow-lg', className)}
+        className={cn('anim-menu z-50 min-w-48 rounded-xl border bg-card p-1.5 text-sm shadow-lift', className)}
         {...props}
       />
     </Menu.Portal>

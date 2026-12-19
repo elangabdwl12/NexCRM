@@ -3,6 +3,8 @@
 ## Urutan pembungkus di `main.tsx`
 
 ```tsx
+<MotionConfig>          // Motion: animasi mengikuti setelan "kurangi gerakan" di OS
+<SmoothScroll>          // Lenis: gulir halaman yang halus
 <QueryClientProvider>   // TanStack Query: cache data API
   <BrowserRouter>       // React Router: URL → halaman
     <AuthProvider>      // siapa yang sedang login
@@ -98,12 +100,32 @@ Validasi ada di **dua tempat**: frontend (cepat, ramah pengguna) dan backend (wa
 `index.css` mendefinisikan warna sebagai CSS variable:
 
 ```css
-:root { --primary: #4f46e5; --background: #f6f6f8; ... }
-.dark { --primary: #8e96ff; --background: #0e0f12; ... }
+:root { --ink: #1f2937; --lime: #a3e635; --mist: #f3f4f6; --primary: var(--lime); --background: var(--mist); ... }
+.dark { --background: #111720; --card: var(--ink); ... }
 @theme inline { --color-primary: var(--primary); ... }
 ```
 
+Palet NexCRM hanya tiga warna inti: **ink** `#1f2937` (teks, sidebar, grafik), **lime** `#a3e635` (aksen: tombol utama, menu aktif, highlight) dan **mist** `#f3f4f6` (latar). Lime terlalu terang untuk teks di atas putih (kontras < 2:1), jadi lime selalu dipakai sebagai **latar** dengan teks ink di atasnya. Untuk teks berwarna dipakai `text-primary-strong` (lime tua di mode terang, lime asli di mode gelap). Font: **Plus Jakarta Sans** (dipasang lewat `@fontsource`, jadi tidak bergantung pada Google Fonts).
+
 Sehingga `bg-primary` atau `text-muted-foreground` otomatis berganti warna di mode gelap. Mode gelap aktif dengan menambah class `dark` di `<html>` (`context/theme.tsx`). Skrip kecil di `index.html` menerapkan tema **sebelum** React jalan agar layar tidak berkedip putih.
+
+## Animasi: GSAP + Motion + Lenis
+
+Tiap library dipakai untuk tugas yang paling cocok. Semua ada di `components/motion.tsx`.
+
+| Library | Dipakai untuk | Di mana |
+| --- | --- | --- |
+| **Motion** (`motion/react`) | Animasi deklaratif komponen React: halaman masuk (`PageTransition`), kartu muncul berurutan (`Stagger` + variants `staggerItem` di `Card`), kartu terangkat saat disorot (`HoverLift`), penanda menu aktif yang meluncur (`layoutId="nav-active"`), bar pipeline yang tumbuh | `motion.tsx`, `card.tsx`, `app-layout.tsx`, dashboard |
+| **GSAP** | Animasi berbasis waktu/timeline yang presisi: angka KPI berjalan dari 0 (`CountUp`), intro halaman login (judul naik, stabilo lime, kartu melayang) | `motion.tsx`, `login-page.tsx` |
+| **Lenis** | Smooth scroll seluruh halaman (`ReactLenis root`) | `SmoothScroll` di `main.tsx` |
+| CSS biasa | Animasi kecil yang tidak butuh JavaScript: dialog & dropdown muncul, baris tabel muncul berurutan | `index.css` (`anim-pop`, `nx-table`) |
+
+Aturan yang dijaga:
+
+- **Aksesibilitas:** jika pengguna mengaktifkan "kurangi gerakan" di sistem operasi, Motion memperhalus animasi (`reducedMotion="user"`), GSAP dan Lenis tidak dijalankan, dan CSS memendekkan semua animasi.
+- **Tanpa animasi keluar halaman:** halaman lama langsung diganti, jadi tidak pernah ada dua judul halaman tampil bersamaan (penting juga untuk test end-to-end).
+- **Angka tetap benar:** `CountUp` selalu berakhir di teks yang sama dengan nilai aslinya.
+- `useGSAP` (dari `@gsap/react`) membersihkan animasi otomatis saat komponen dilepas, jadi tidak ada animasi "nyangkut".
 
 ## Komponen UI (`components/ui/`)
 
