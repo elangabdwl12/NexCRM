@@ -123,6 +123,7 @@ export function AppLayout() {
 function Sidebar({ open, onClose, role }: { open: boolean; onClose: () => void; role: Role }) {
   return (
     <aside
+      data-lenis-prevent
       className={cn(
         'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0',
         open ? 'translate-x-0' : '-translate-x-full',

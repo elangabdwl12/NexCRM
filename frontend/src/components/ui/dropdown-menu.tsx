@@ -8,6 +8,7 @@ export function DropdownMenuContent({ className, align = 'end', ...props }: Menu
   return (
     <Menu.Portal>
       <Menu.Content
+        data-lenis-prevent
         align={align}
         sideOffset={6}
         className={cn('anim-menu z-50 min-w-48 rounded-xl border bg-card p-1.5 text-sm shadow-lift', className)}

@@ -25,6 +25,8 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm" />
       <DialogPrimitive.Content
+        // data-lenis-prevent: biarkan scroll di dalam dialog ditangani browser, bukan Lenis (smooth scroll halaman).
+        data-lenis-prevent
         className={cn(
           'fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 anim-pop flex-col rounded-2xl border bg-card shadow-lift focus:outline-none',
           className,
