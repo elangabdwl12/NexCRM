@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE, PageTransition } from '@/components/motion';
 import { Avatar } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -55,13 +56,10 @@ const NAV: { to: string; label: string; icon: React.ElementType; roles?: Role[] 
 ];
 
 /**
- * Kerangka halaman setelah login: sidebar kiri + topbar + konten.
- * Jika belum login, user diarahkan ke /login.
- */
-/**
- * Layar memuat saat aplikasi dibuka.
- * Di demo online (paket gratis), server "tidur" jika lama tidak dipakai dan butuh
- * sekitar satu menit untuk menyala. Setelah 4 detik, tampilkan penjelasan agar pengunjung mau menunggu.
+ * Layar saat aplikasi mengecek sesi login ke server.
+ * Bukan logo di layar kosong, tetapi "kerangka" halaman (skeleton): sidebar, topbar, dan kotak
+ * abu-abu berkilau di posisi konten. Pengguna langsung melihat bentuk aplikasinya, jadi terasa lebih cepat.
+ * Jika lebih dari 4 detik (server demo baru "bangun"), muncul pesan penjelasan.
  */
 function StartupLoader() {
   const [slow, setSlow] = useState(false);
@@ -70,20 +68,83 @@ function StartupLoader() {
     return () => clearTimeout(t);
   }, []);
   return (
-    <div className="flex h-screen flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
-      <motion.div
-        className="flex size-12 items-center justify-center rounded-2xl bg-ink text-lg font-extrabold text-lime"
-        animate={{ scale: [1, 1.08, 1] }}
-        transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        N
-      </motion.div>
-      <Loader2 className="size-5 animate-spin" aria-label="Memuat" />
-      {slow && (
-        <p className="max-w-xs text-sm" role="status">
-          Server demo sedang dinyalakan. Biasanya butuh sekitar 1 menit, mohon tunggu.
-        </p>
-      )}
+    <div className="min-h-screen lg:pl-64" aria-busy="true" aria-label="Memuat NexCRM">
+      {/* Sidebar (desktop) */}
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-1 bg-sidebar px-3 lg:flex" aria-hidden="true">
+        <div className="flex h-[72px] items-center gap-2.5 px-3">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-base font-extrabold text-ink">N</span>
+          <span className="text-lg font-extrabold tracking-tight text-white">NexCRM</span>
+        </div>
+        <div className="mb-2 mt-1 h-2.5 w-12 rounded bg-white/10 px-3" />
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="flex h-10 items-center gap-3 rounded-xl px-3">
+            <span className="nx-shimmer size-4 rounded bg-white/10" />
+            <span className="nx-shimmer h-3 rounded bg-white/10" style={{ width: `${48 + ((i * 37) % 50)}px` }} />
+          </div>
+        ))}
+      </aside>
+
+      {/* Topbar */}
+      <div className="sticky top-0 flex h-[72px] items-center gap-3 border-b border-border/60 bg-background/80 px-4 sm:px-6 lg:px-8" aria-hidden="true">
+        <Skeleton className="size-9 lg:hidden" />
+        <Skeleton className="h-11 w-full max-w-md" />
+        <div className="ml-auto flex items-center gap-3">
+          <Skeleton className="hidden size-9 sm:block" />
+          <Skeleton className="size-9 rounded-full" />
+          <Skeleton className="hidden h-8 w-28 sm:block" />
+        </div>
+      </div>
+
+      {/* Konten */}
+      <main className="mx-auto w-full max-w-[1320px] p-4 sm:p-6 lg:p-8" aria-hidden="true">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="mt-3 h-4 w-80 max-w-full" />
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
+          <SkeletonCard className="h-72 bg-ink md:col-span-6 xl:col-span-6" dark />
+          <div className="grid gap-4 md:col-span-6 md:grid-cols-2 xl:col-span-6 xl:gap-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <SkeletonCard key={i} className="h-32" />
+            ))}
+          </div>
+          <SkeletonCard className="h-56 md:col-span-6 xl:col-span-7" lines={4} />
+          <SkeletonCard className="h-56 md:col-span-6 xl:col-span-5" lines={3} />
+        </div>
+      </main>
+
+      {/* Pesan jika server lambat */}
+      <AnimatePresence>
+        {slow && (
+          <motion.div
+            role="status"
+            className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2.5 rounded-full border border-border bg-card px-4 py-2.5 text-sm shadow-lift"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: EASE }}
+          >
+            <Loader2 className="size-4 shrink-0 animate-spin text-primary-strong" />
+            Server demo sedang dinyalakan, biasanya kurang dari 1 menit…
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Kerangka halaman setelah login: sidebar kiri + topbar + konten.
+ * Jika belum login, user diarahkan ke /login.
+ */
+/** Kartu kosong dengan beberapa garis berkilau, meniru kartu yang sebentar lagi terisi. */
+function SkeletonCard({ className, lines = 2, dark = false }: { className?: string; lines?: number; dark?: boolean }) {
+  return (
+    <div className={cn('flex flex-col gap-3 rounded-2xl p-5', !dark && 'border border-border/70 bg-card shadow-card', className)}>
+      {Array.from({ length: lines }).map((_, i) => (
+        <span
+          key={i}
+          className={cn('nx-shimmer h-3.5 rounded-full', dark ? 'bg-white/10' : 'bg-muted')}
+          style={{ width: i === 0 ? '40%' : `${85 - i * 12}%` }}
+        />
+      ))}
     </div>
   );
 }
