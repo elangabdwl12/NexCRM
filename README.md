@@ -42,7 +42,7 @@ Small sales teams often run on spreadsheets and chat threads: leads get forgotte
 | **Sales reports** | Any date range, per-rep filter, revenue trend, rep performance, lead sources, top customers, CSV export for Excel. |
 | **Audit log** | Who created, changed, or deleted what and when (field-level before → after), including failed logins. Read-only. |
 | **User management** | Admins add users, change roles, deactivate accounts, and reset passwords (old sessions are revoked). |
-| **UI** | Sidebar + top bar with global search and invoice notifications, dark mode, responsive from phone to desktop, skeleton loading states. |
+| **UI** | Sidebar + top bar with global search and invoice notifications, dark mode, responsive from phone to desktop (tables become cards on phones), skeleton loading states. |
 
 ## Screenshots
 
@@ -252,7 +252,6 @@ NexCRM was built with **AI-assisted development**: I used Claude (Anthropic) as 
 
 - Shared rate limiting with Redis for multi-instance deployments
 - Self-service password reset by email
-- Mobile card layout for wide tables
 
 
 ## License

@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
-import { Chip, DateCell, EntityCell, MoneyCell, PersonCell, RowActions } from '@/components/table-cells';
+import { Chip, DateCell, EntityCell, MobileCard, MobileList, MoneyCell, PersonCell, RowActions } from '@/components/table-cells';
 import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StageBadge, FilterTabs } from '@/components/common';
 import { LeadFormDialog } from './lead-form-dialog';
 
@@ -35,7 +35,14 @@ export function LeadsPage() {
   // Kunci query berisi filter: setiap filter berubah, data diambil ulang otomatis.
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['leads', { search: debouncedSearch, stage, ownerId, page }],
-    queryFn: () => api.get<Paginated<Lead>>('/leads', { search: debouncedSearch, stage, ownerId, page, pageSize: 10 }),
+    queryFn: () =>
+      api.get<Paginated<Lead>>('/leads', {
+        search: debouncedSearch,
+        stage,
+        ownerId,
+        page,
+        pageSize: 10,
+      }),
     placeholderData: keepPreviousData, // data lama tetap tampil saat pindah halaman
   });
 
@@ -54,6 +61,33 @@ export function LeadsPage() {
     setPage(1);
     setParams(v ? { search: v } : {}, { replace: true });
   };
+
+  /** Tombol aksi per baris, dipakai di tabel (desktop) dan kartu (HP). */
+  const actionsFor = (lead: Lead) => (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Ubah ${lead.name}`}
+        onClick={() => {
+          setEditing(lead);
+          setFormOpen(true);
+        }}
+      >
+        <Pencil />
+      </Button>
+      <ConfirmDelete
+        title="Hapus lead?"
+        description={`Lead "${lead.name}" beserta riwayat aktivitasnya akan dihapus permanen.`}
+        onConfirm={() => remove.mutateAsync(lead.id)}
+        trigger={
+          <Button variant="ghost" size="icon-sm" aria-label={`Hapus ${lead.name}`}>
+            <Trash2 />
+          </Button>
+        }
+      />
+    </>
+  );
 
   return (
     <>
@@ -122,68 +156,72 @@ export function LeadsPage() {
           />
         ) : (
           <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Nama</Th>
-                  <Th>Tahap</Th>
-                  <Th className="text-right">Nilai</Th>
-                  <Th>Sumber</Th>
-                  <Th>Pemilik</Th>
-                  <Th>Dibuat</Th>
-                  <Th className="w-24">
-                    <span className="sr-only">Aksi</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.items.map((lead) => (
-                  <tr key={lead.id} className="group">
-                    <Td>
-                      <EntityCell name={lead.name} to={`/leads/${lead.id}`} sub={lead.company ?? lead.email ?? '-'} />
-                    </Td>
-                    <Td>
-                      <StageBadge stage={lead.stage} />
-                    </Td>
-                    <Td className="text-right">
-                      <MoneyCell value={lead.value} />
-                    </Td>
-                    <Td>{lead.source ? <Chip>{lead.source}</Chip> : <span className="text-muted-foreground">-</span>}</Td>
-                    <Td>
-                      <PersonCell name={lead.owner.name} />
-                    </Td>
-                    <Td>
-                      <DateCell date={lead.createdAt} />
-                    </Td>
-                    <Td>
-                      <RowActions>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Ubah ${lead.name}`}
-                          onClick={() => {
-                            setEditing(lead);
-                            setFormOpen(true);
-                          }}
-                        >
-                          <Pencil />
-                        </Button>
-                        <ConfirmDelete
-                          title="Hapus lead?"
-                          description={`Lead "${lead.name}" beserta riwayat aktivitasnya akan dihapus permanen.`}
-                          onConfirm={() => remove.mutateAsync(lead.id)}
-                          trigger={
-                            <Button variant="ghost" size="icon-sm" aria-label={`Hapus ${lead.name}`}>
-                              <Trash2 />
-                            </Button>
-                          }
-                        />
-                      </RowActions>
-                    </Td>
+            <MobileList label="Daftar lead">
+              {data?.items.map((lead) => (
+                <MobileCard
+                  key={lead.id}
+                  head={<EntityCell name={lead.name} to={`/leads/${lead.id}`} sub={lead.company ?? lead.email ?? '-'} />}
+                  actions={actionsFor(lead)}
+                  fields={[
+                    {
+                      label: 'Tahap',
+                      value: <StageBadge stage={lead.stage} />,
+                    },
+                    { label: 'Nilai', value: <MoneyCell value={lead.value} /> },
+                    {
+                      label: 'Pemilik',
+                      value: <PersonCell name={lead.owner.name} />,
+                    },
+                    {
+                      label: 'Dibuat',
+                      value: <DateCell date={lead.createdAt} />,
+                    },
+                  ]}
+                />
+              ))}
+            </MobileList>
+            <div className="hidden md:block">
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Nama</Th>
+                    <Th>Tahap</Th>
+                    <Th className="text-right">Nilai</Th>
+                    <Th>Sumber</Th>
+                    <Th>Pemilik</Th>
+                    <Th>Dibuat</Th>
+                    <Th className="w-24">
+                      <span className="sr-only">Aksi</span>
+                    </Th>
                   </tr>
-                ))}
-              </tbody>
-            </Table>
+                </thead>
+                <tbody>
+                  {data?.items.map((lead) => (
+                    <tr key={lead.id} className="group">
+                      <Td>
+                        <EntityCell name={lead.name} to={`/leads/${lead.id}`} sub={lead.company ?? lead.email ?? '-'} />
+                      </Td>
+                      <Td>
+                        <StageBadge stage={lead.stage} />
+                      </Td>
+                      <Td className="text-right">
+                        <MoneyCell value={lead.value} />
+                      </Td>
+                      <Td>{lead.source ? <Chip>{lead.source}</Chip> : <span className="text-muted-foreground">-</span>}</Td>
+                      <Td>
+                        <PersonCell name={lead.owner.name} />
+                      </Td>
+                      <Td>
+                        <DateCell date={lead.createdAt} />
+                      </Td>
+                      <Td>
+                        <RowActions>{actionsFor(lead)}</RowActions>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
             <Pagination page={page} pageSize={10} total={data?.total ?? 0} onChange={setPage} />
           </>
         )}

@@ -11,12 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
-import { DateCell, DueCell, EntityCell, MoneyCell, RowActions } from '@/components/table-cells';
+import { DateCell, DueCell, EntityCell, MobileCard, MobileList, MoneyCell, RowActions } from '@/components/table-cells';
 import { ConfirmDelete, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, StatusBadge, FilterTabs } from '@/components/common';
 import { StatCard } from '@/components/stat-card';
 import { TransactionFormDialog } from './transaction-form-dialog';
 
-type Response = Paginated<Transaction> & { summary: Record<TransactionStatus, number> };
+type Response = Paginated<Transaction> & {
+  summary: Record<TransactionStatus, number>;
+};
 
 export function TransactionsPage() {
   const [search, setSearch] = useState('');
@@ -28,7 +30,13 @@ export function TransactionsPage() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['transactions', { search: debounced, status, page }],
-    queryFn: () => api.get<Response>('/transactions', { search: debounced, status, page, pageSize: 10 }),
+    queryFn: () =>
+      api.get<Response>('/transactions', {
+        search: debounced,
+        status,
+        page,
+        pageSize: 10,
+      }),
     placeholderData: keepPreviousData,
   });
 
@@ -55,6 +63,33 @@ export function TransactionsPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  /** Tombol aksi per baris, dipakai di tabel (desktop) dan kartu (HP). */
+  const actionsFor = (t: Transaction) => (
+    <>
+      {t.status !== 'PAID' && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Tandai ${t.invoiceNumber} lunas`}
+          title="Tandai lunas"
+          onClick={() => markPaid.mutate(t.id)}
+        >
+          <CheckCircle2 />
+        </Button>
+      )}
+      <ConfirmDelete
+        title="Hapus transaksi?"
+        description={`Invoice ${t.invoiceNumber} akan dihapus permanen.`}
+        onConfirm={() => remove.mutateAsync(t.id)}
+        trigger={
+          <Button variant="ghost" size="icon-sm" aria-label={`Hapus ${t.invoiceNumber}`}>
+            <Trash2 />
+          </Button>
+        }
+      />
+    </>
+  );
 
   return (
     <>
@@ -88,7 +123,13 @@ export function TransactionsPage() {
             id="filter-status"
             label="Filter status"
             value={status}
-            options={[{ value: '' as const, label: 'Semua' }, ...Object.entries(TRANSACTION_STATUS).map(([value, s]) => ({ value: value as TransactionStatus, label: s.label }))]}
+            options={[
+              { value: '' as const, label: 'Semua' },
+              ...Object.entries(TRANSACTION_STATUS).map(([value, s]) => ({
+                value: value as TransactionStatus,
+                label: s.label,
+              })),
+            ]}
             onChange={(v) => {
               setStatus(v);
               setPage(1);
@@ -108,71 +149,82 @@ export function TransactionsPage() {
           <EmptyState title="Belum ada transaksi" />
         ) : (
           <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Invoice</Th>
-                  <Th>Pelanggan</Th>
-                  <Th className="text-right">Jumlah</Th>
-                  <Th>Status</Th>
-                  <Th>Jatuh tempo</Th>
-                  <Th>Dibayar</Th>
-                  <Th className="w-28">
-                    <span className="sr-only">Aksi</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.items.map((t) => (
-                  <tr key={t.id} className="group">
-                    <Td>
-                      <div className="whitespace-nowrap font-semibold tabular-nums">{t.invoiceNumber}</div>
-                      <div className="max-w-56 truncate text-xs text-muted-foreground">{t.description ?? '-'}</div>
-                    </Td>
-                    <Td>
-                      <EntityCell name={t.customer?.company ?? t.customer?.name ?? '-'} to={`/customers/${t.customerId}`} sub={t.customer?.company ? t.customer?.name : undefined} />
-                    </Td>
-                    <Td className="text-right">
-                      <MoneyCell value={t.amount} />
-                    </Td>
-                    <Td>
-                      <StatusBadge status={t.status} />
-                    </Td>
-                    <Td>
-                      <DueCell date={t.dueDate} paid={t.status === 'PAID'} />
-                    </Td>
-                    <Td>
-                      <DateCell date={t.paidAt} />
-                    </Td>
-                    <Td>
-                      <RowActions>
-                        {t.status !== 'PAID' && (
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Tandai ${t.invoiceNumber} lunas`}
-                            title="Tandai lunas"
-                            onClick={() => markPaid.mutate(t.id)}
-                          >
-                            <CheckCircle2 />
-                          </Button>
-                        )}
-                        <ConfirmDelete
-                          title="Hapus transaksi?"
-                          description={`Invoice ${t.invoiceNumber} akan dihapus permanen.`}
-                          onConfirm={() => remove.mutateAsync(t.id)}
-                          trigger={
-                            <Button variant="ghost" size="icon-sm" aria-label={`Hapus ${t.invoiceNumber}`}>
-                              <Trash2 />
-                            </Button>
-                          }
-                        />
-                      </RowActions>
-                    </Td>
+            <MobileList label="Daftar transaksi">
+              {data?.items.map((t) => (
+                <MobileCard
+                  key={t.id}
+                  head={
+                    <EntityCell
+                      name={t.customer?.company ?? t.customer?.name ?? '-'}
+                      to={`/customers/${t.customerId}`}
+                      sub={`${t.invoiceNumber}${t.description ? ` · ${t.description}` : ''}`}
+                    />
+                  }
+                  actions={actionsFor(t)}
+                  fields={[
+                    { label: 'Jumlah', value: <MoneyCell value={t.amount} /> },
+                    {
+                      label: 'Status',
+                      value: <StatusBadge status={t.status} />,
+                    },
+                    {
+                      label: 'Jatuh tempo',
+                      value: <DueCell date={t.dueDate} paid={t.status === 'PAID'} />,
+                    },
+                    { label: 'Dibayar', value: <DateCell date={t.paidAt} /> },
+                  ]}
+                />
+              ))}
+            </MobileList>
+            <div className="hidden md:block">
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Invoice</Th>
+                    <Th>Pelanggan</Th>
+                    <Th className="text-right">Jumlah</Th>
+                    <Th>Status</Th>
+                    <Th>Jatuh tempo</Th>
+                    <Th>Dibayar</Th>
+                    <Th className="w-28">
+                      <span className="sr-only">Aksi</span>
+                    </Th>
                   </tr>
-                ))}
-              </tbody>
-            </Table>
+                </thead>
+                <tbody>
+                  {data?.items.map((t) => (
+                    <tr key={t.id} className="group">
+                      <Td>
+                        <div className="whitespace-nowrap font-semibold tabular-nums">{t.invoiceNumber}</div>
+                        <div className="max-w-56 truncate text-xs text-muted-foreground">{t.description ?? '-'}</div>
+                      </Td>
+                      <Td>
+                        <EntityCell
+                          name={t.customer?.company ?? t.customer?.name ?? '-'}
+                          to={`/customers/${t.customerId}`}
+                          sub={t.customer?.company ? t.customer?.name : undefined}
+                        />
+                      </Td>
+                      <Td className="text-right">
+                        <MoneyCell value={t.amount} />
+                      </Td>
+                      <Td>
+                        <StatusBadge status={t.status} />
+                      </Td>
+                      <Td>
+                        <DueCell date={t.dueDate} paid={t.status === 'PAID'} />
+                      </Td>
+                      <Td>
+                        <DateCell date={t.paidAt} />
+                      </Td>
+                      <Td>
+                        <RowActions>{actionsFor(t)}</RowActions>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
             <Pagination page={page} pageSize={10} total={data?.total ?? 0} onChange={setPage} />
           </>
         )}

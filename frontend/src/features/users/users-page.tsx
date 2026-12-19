@@ -17,7 +17,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th } from '@/components/ui/table';
-import { CountPill, DateCell, EntityCell } from '@/components/table-cells';
+import { CountPill, DateCell, EntityCell, MobileCard, MobileList } from '@/components/table-cells';
 import { ErrorState, PageHeader } from '@/components/common';
 
 /** Halaman pengguna: Manajer hanya melihat, Admin bisa menambah dan mengubah. */
@@ -44,6 +44,39 @@ export function UsersPage() {
 
   if (!hasRole('ADMIN', 'MANAGER')) return <Navigate to="/" replace />;
 
+  /** Kontrol role dan status: Admin bisa mengubah akun lain, selain itu hanya label. Dipakai di tabel dan kartu HP. */
+  const roleCell = (u: User, self: boolean) => (
+    <>
+      {isAdmin && !self ? (
+        <Select
+          value={u.role}
+          onChange={(e) => update.mutate({ id: u.id, role: e.target.value as Role })}
+          aria-label={`Role ${u.name}`}
+          className="h-8 w-32"
+        >
+          {(Object.keys(ROLES) as Role[]).map((r) => (
+            <option key={r} value={r}>
+              {ROLES[r]}
+            </option>
+          ))}
+        </Select>
+      ) : (
+        <Badge>{ROLES[u.role]}</Badge>
+      )}
+    </>
+  );
+  const statusCell = (u: User, self: boolean) => (
+    <>
+      {isAdmin && !self ? (
+        <Button variant={u.isActive ? 'outline' : 'danger'} size="sm" onClick={() => update.mutate({ id: u.id, isActive: !u.isActive })}>
+          {u.isActive ? 'Aktif' : 'Nonaktif'}
+        </Button>
+      ) : (
+        <Badge className={u.isActive ? 'bg-[#E3F6EC] text-[#0F6B3F]' : ''}>{u.isActive ? 'Aktif' : 'Nonaktif'}</Badge>
+      )}
+    </>
+  );
+
   return (
     <>
       <PageHeader
@@ -67,74 +100,78 @@ export function UsersPage() {
             ))}
           </div>
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Nama</Th>
-                <Th>Role</Th>
-                <Th className="text-center">Lead</Th>
-                <Th className="text-center">Pelanggan</Th>
-                <Th>Status</Th>
-                <Th>Bergabung</Th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            <MobileList label="Daftar pengguna">
               {data?.map((u) => {
                 const self = u.id === me?.id;
                 return (
-                  <tr key={u.id} className="group">
-                    <Td>
+                  <MobileCard
+                    key={u.id}
+                    head={
                       <EntityCell
                         name={u.name}
                         sub={u.email}
                         badge={self && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-bold text-ink">Anda</span>}
                       />
-                    </Td>
-                    <Td>
-                      {isAdmin && !self ? (
-                        <Select
-                          value={u.role}
-                          onChange={(e) => update.mutate({ id: u.id, role: e.target.value as Role })}
-                          aria-label={`Role ${u.name}`}
-                          className="h-8 w-32"
-                        >
-                          {(Object.keys(ROLES) as Role[]).map((r) => (
-                            <option key={r} value={r}>
-                              {ROLES[r]}
-                            </option>
-                          ))}
-                        </Select>
-                      ) : (
-                        <Badge>{ROLES[u.role]}</Badge>
-                      )}
-                    </Td>
-                    <Td className="text-center">
-                      <CountPill value={u._count?.leads ?? 0} />
-                    </Td>
-                    <Td className="text-center">
-                      <CountPill value={u._count?.customers ?? 0} />
-                    </Td>
-                    <Td>
-                      {isAdmin && !self ? (
-                        <Button
-                          variant={u.isActive ? 'outline' : 'danger'}
-                          size="sm"
-                          onClick={() => update.mutate({ id: u.id, isActive: !u.isActive })}
-                        >
-                          {u.isActive ? 'Aktif' : 'Nonaktif'}
-                        </Button>
-                      ) : (
-                        <Badge className={u.isActive ? 'bg-[#E3F6EC] text-[#0F6B3F]' : ''}>{u.isActive ? 'Aktif' : 'Nonaktif'}</Badge>
-                      )}
-                    </Td>
-                    <Td>
-                      <DateCell date={u.createdAt} />
-                    </Td>
-                  </tr>
+                    }
+                    fields={[
+                      { label: 'Role', value: roleCell(u, self) },
+                      { label: 'Status', value: statusCell(u, self) },
+                      {
+                        label: 'Lead',
+                        value: <CountPill value={u._count?.leads ?? 0} />,
+                      },
+                      {
+                        label: 'Pelanggan',
+                        value: <CountPill value={u._count?.customers ?? 0} />,
+                      },
+                    ]}
+                  />
                 );
               })}
-            </tbody>
-          </Table>
+            </MobileList>
+            <div className="hidden md:block">
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Nama</Th>
+                    <Th>Role</Th>
+                    <Th className="text-center">Lead</Th>
+                    <Th className="text-center">Pelanggan</Th>
+                    <Th>Status</Th>
+                    <Th>Bergabung</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data?.map((u) => {
+                    const self = u.id === me?.id;
+                    return (
+                      <tr key={u.id} className="group">
+                        <Td>
+                          <EntityCell
+                            name={u.name}
+                            sub={u.email}
+                            badge={self && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-bold text-ink">Anda</span>}
+                          />
+                        </Td>
+                        <Td>{roleCell(u, self)}</Td>
+                        <Td className="text-center">
+                          <CountPill value={u._count?.leads ?? 0} />
+                        </Td>
+                        <Td className="text-center">
+                          <CountPill value={u._count?.customers ?? 0} />
+                        </Td>
+                        <Td>{statusCell(u, self)}</Td>
+                        <Td>
+                          <DateCell date={u.createdAt} />
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
       {isAdmin && <UserFormDialog open={formOpen} onOpenChange={setFormOpen} />}

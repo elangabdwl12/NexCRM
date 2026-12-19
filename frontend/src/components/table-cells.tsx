@@ -24,17 +24,7 @@ function toneFor(name: string) {
 }
 
 /** Nama utama baris: kotak inisial berwarna, nama (tautan) tebal, dan subteks kecil. */
-export function EntityCell({
-  name,
-  sub,
-  to,
-  badge,
-}: {
-  name: string;
-  sub?: React.ReactNode;
-  to?: string;
-  badge?: React.ReactNode;
-}) {
+export function EntityCell({ name, sub, to, badge }: { name: string; sub?: React.ReactNode; to?: string; badge?: React.ReactNode }) {
   return (
     <div className="flex min-w-48 items-center gap-3">
       <span
@@ -46,10 +36,7 @@ export function EntityCell({
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           {to ? (
-            <Link
-              to={to}
-              className="truncate font-semibold text-foreground transition-colors hover:text-primary-strong"
-            >
+            <Link to={to} className="truncate font-semibold text-foreground transition-colors hover:text-primary-strong">
               {name}
             </Link>
           ) : (
@@ -153,5 +140,44 @@ export function RowActions({ children }: { children: React.ReactNode }) {
     <div className="flex justify-end gap-1 transition-opacity duration-200 [@media(hover:hover)]:opacity-40 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
       {children}
     </div>
+  );
+}
+
+/**
+ * Versi HP dari tabel: setiap baris menjadi kartu.
+ * Tabel lebar (7 kolom) di layar 390px harus digeser ke samping; kartu menampilkan semua info tanpa geser.
+ * Dipakai bersama tabel: kartu tampil di bawah 768px (md:hidden), tabel di atasnya (hidden md:block).
+ */
+export function MobileList({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <ul aria-label={label} className="nx-stagger divide-y divide-border/60 md:hidden">
+      {children}
+    </ul>
+  );
+}
+
+export interface MobileField {
+  label: string;
+  value: React.ReactNode;
+  /** Ambil dua kolom (untuk isi yang panjang). */
+  wide?: boolean;
+}
+
+export function MobileCard({ head, actions, fields }: { head: React.ReactNode; actions?: React.ReactNode; fields: MobileField[] }) {
+  return (
+    <li className="flex flex-col gap-3 px-4 py-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 [&>div]:min-w-0">{head}</div>
+        {actions && <div className="-mr-1.5 -mt-0.5 flex shrink-0 items-center">{actions}</div>}
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pl-12">
+        {fields.map((f) => (
+          <div key={f.label} className={cn('min-w-0', f.wide && 'col-span-2')}>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{f.label}</dt>
+            <dd className="mt-1 text-sm [&_*]:min-w-0">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </li>
   );
 }
