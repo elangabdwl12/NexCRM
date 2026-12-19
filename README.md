@@ -5,6 +5,7 @@
 ![React](https://img.shields.io/badge/React-19-61dafb)
 ![NestJS](https://img.shields.io/badge/NestJS-12-e0234e)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma_7-336791)
+![License: MIT](https://img.shields.io/badge/license-MIT-a3e635)
 
 **A full-stack CRM for small sales teams.** Track leads through a drag-and-drop pipeline, turn won deals into customers automatically, log every call and meeting, issue invoices, and see revenue and team performance on a live dashboard. Access is role-based, so each sales rep sees only their own data.
 
@@ -253,3 +254,7 @@ NexCRM was built with **AI-assisted development**: I used Claude (Anthropic) as 
 - Self-service password reset by email
 - Mobile card layout for wide tables
 
+
+## License
+
+[MIT](LICENSE)

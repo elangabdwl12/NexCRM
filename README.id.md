@@ -174,3 +174,7 @@ Semua endpoint diawali `/api` dan wajib login (cookie `nexcrm_token` dari browse
 | POST, PATCH | `/users`, `/users/:id` | Admin |
 | GET | `/audit-logs` (filter `entityType`, `action`, `actorId`, `search`) | Admin, Manajer |
 | GET | `/audit-logs/LEAD/:id`, `/audit-logs/CUSTOMER/:id` | pemilik data, Manajer, Admin |
+
+## Lisensi
+
+[MIT](LICENSE): bebas dipakai dan diubah, dengan tetap mencantumkan hak cipta.
