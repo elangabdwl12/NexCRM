@@ -42,6 +42,15 @@ Poin penting:
 
 `passwordChangedAt` diisi saat password diganti. Token login yang dibuat sebelum waktu itu otomatis ditolak oleh AuthGuard, sehingga sesi di perangkat lain ikut keluar.
 
+## Tabel `AuditLog` (riwayat)
+
+Mencatat setiap perubahan penting: `action` (CREATE, UPDATE, DELETE, LOGIN, LOGIN_FAILED), `entityType` (LEAD, CUSTOMER, TRANSACTION, ACTIVITY, USER), `entityId`, `changes` (JSON berisi `[{ field, from, to }]`), pelaku, IP, dan waktu.
+
+Dua keputusan desain yang penting:
+
+- `entityId` **bukan relasi** (tidak ada foreign key). Jika lead dihapus, catatannya tetap ada, karena justru penghapusan itulah yang ingin kita lacak.
+- `entityLabel` dan `actorName` disimpan sebagai **salinan** (snapshot). Nama di log tetap sesuai keadaan saat kejadian, walaupun datanya kemudian diganti atau dihapus.
+
 ## Migrasi
 
 Migrasi = riwayat perubahan struktur database dalam bentuk file SQL (`prisma/migrations/`).

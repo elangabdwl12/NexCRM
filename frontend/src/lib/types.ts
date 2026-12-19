@@ -133,3 +133,27 @@ export interface SalesReport {
   bySource: { source: string; leads: number; won: number; value: number; conversionRate: number }[];
   topCustomers: { id: string; name: string; revenue: number; invoices: number }[];
 }
+
+export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'LOGIN_FAILED';
+export type AuditEntity = 'LEAD' | 'CUSTOMER' | 'TRANSACTION' | 'ACTIVITY' | 'USER';
+
+/** Satu perubahan field di audit log. */
+export interface AuditChange {
+  field: string;
+  from: unknown;
+  to: unknown;
+}
+
+export interface AuditLog {
+  id: string;
+  action: AuditAction;
+  entityType: AuditEntity;
+  entityId: string | null;
+  entityLabel: string;
+  changes: AuditChange[] | null;
+  actorId: string | null;
+  actorName: string;
+  actor: { id: string; name: string; role: Role } | null;
+  ip: string | null;
+  createdAt: string;
+}

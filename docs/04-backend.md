@@ -83,6 +83,14 @@ Polanya sama dengan leads. Hal khusus:
   - `nextInvoiceNumber()` membuat nomor `INV-YYYYMM-0001` berurutan per bulan.
   - Saat status menjadi PAID, `paidAt` diisi tanggal sekarang.
 
+## `audit/`: riwayat (audit log)
+
+- `audit.utils.ts` (fungsi murni, dites): `diffChanges` membandingkan data sebelum & sesudah dan hanya mengembalikan field yang benar-benar berubah; `normalize` mengubah Decimal/Date menjadi bentuk JSON; `snapshot` mencatat semua nilai saat data dibuat/dihapus.
+- `audit.service.ts`: `log()` dipanggil oleh service lain **setelah** aksi berhasil. Perubahan kosong dilewati. Jika penyimpanan log gagal, aksi utama tetap berhasil dan errornya ditulis ke log server (pilihan sadar: aplikasi tetap jalan; sistem keuangan biasanya memilih membatalkan aksi).
+- `AuditModule` bersifat `@Global`, jadi `AuditService` bisa disuntikkan ke semua service tanpa import modul.
+- Yang dicatat: tambah/ubah/hapus lead, pelanggan, transaksi, aktivitas, pengguna; perpindahan tahap; lead menjadi pelanggan; ganti/reset password (tanpa nilainya); login dan login gagal (dengan IP).
+- `audit.controller.ts` hanya punya endpoint **GET**. Tidak ada endpoint ubah/hapus, sehingga log tidak bisa dimanipulasi lewat API.
+
 ## `dashboard/`
 
 - `dashboard.utils.ts`: fungsi perhitungan **murni** (tanpa database): persentase perubahan, tingkat konversi, pengelompokan per bulan. Dipisah agar mudah dites.

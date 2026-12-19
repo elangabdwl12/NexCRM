@@ -44,6 +44,7 @@ Catatan demo: silakan tambah atau ubah data; semua data demo **di-reset otomatis
 | Transaksi | Invoice bernomor otomatis, status Menunggu/Lunas/Jatuh tempo (otomatis) |
 | Laporan penjualan | Filter periode (bulan ini, bulan lalu, 3 bulan, tahun ini, atau tanggal bebas) dan per sales; tren pendapatan, performa tiap sales, sumber lead, pelanggan teratas; ekspor CSV untuk Excel |
 | Pengguna | Admin menambah pengguna, mengubah role, menonaktifkan akun |
+| Riwayat (audit log) | Catatan otomatis siapa membuat/mengubah/menghapus data apa dan kapan, termasuk login dan login gagal; halaman Riwayat (Admin & Manajer) dengan filter, plus panel riwayat di detail lead & pelanggan. Tidak bisa diubah/dihapus |
 | Profil | Ubah nama dan ganti password (sesi di perangkat lain otomatis keluar) |
 | Keamanan | Token di cookie httpOnly, batas 5x percobaan login per menit, header keamanan (helmet), validasi konfigurasi .env |
 | UI | Sidebar + topbar (pencarian, notifikasi tagihan, profil), mode gelap, responsif desktop/tablet/HP |
@@ -90,14 +91,14 @@ Semua akun memakai password `password123`.
 ## Testing
 
 ```bash
-cd backend && npm test     # 27 test: login, ganti password, hak akses, mode demo, rate limit, reset demo, dashboard, laporan & CSV, validasi .env
-cd frontend && npm test    # 15 test: format, validasi login & password, pilihan periode laporan
-cd e2e && npm install && npm test   # 13 test end-to-end di browser sungguhan (Playwright)
+cd backend && npm test     # 33 test: login, ganti password, hak akses, mode demo, rate limit, reset demo, dashboard, laporan & CSV, audit log, validasi .env
+cd frontend && npm test    # 20 test: format, validasi login & password, pilihan periode laporan, teks riwayat
+cd e2e && npm install && npm test   # 15 test end-to-end di browser sungguhan (Playwright)
 ```
 
 **Test end-to-end** menyalakan backend dan frontend versi test, lalu membuka browser dan memakai aplikasi seperti pengguna:
 login per role, tambah/cari/ubah/hapus lead, memindahkan lead ke Deal hingga otomatis menjadi pelanggan, membuat transaksi
-dan menandainya lunas, laporan dan ekspor CSV, serta hak akses Sales vs Manajer. Test memakai database terpisah
+dan menandainya lunas, laporan dan ekspor CSV, hak akses Sales vs Manajer, serta perubahan yang tercatat di Riwayat. Test memakai database terpisah
 `nexcrm_e2e` (dibuat dan diisi ulang otomatis), jadi data utama tidak tersentuh. Di Windows test memakai Microsoft Edge;
 di sistem lain jalankan `npx playwright install chromium` sekali.
 
@@ -167,3 +168,5 @@ Semua endpoint diawali `/api` dan wajib login (cookie `nexcrm_token` dari browse
 | GET | `/users` | Admin, Manajer |
 | GET | `/users/options` | semua |
 | POST, PATCH | `/users`, `/users/:id` | Admin |
+| GET | `/audit-logs` (filter `entityType`, `action`, `actorId`, `search`) | Admin, Manajer |
+| GET | `/audit-logs/LEAD/:id`, `/audit-logs/CUSTOMER/:id` | pemilik data, Manajer, Admin |

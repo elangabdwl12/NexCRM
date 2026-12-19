@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  History,
   Menu,
   Moon,
   Receipt,
@@ -50,6 +51,7 @@ const NAV: { to: string; label: string; icon: React.ElementType; roles?: Role[] 
   { to: '/transactions', label: 'Transaksi', icon: Receipt },
   { to: '/reports', label: 'Laporan', icon: BarChart3 },
   { to: '/users', label: 'Pengguna', icon: UserCog, roles: ['ADMIN', 'MANAGER'] },
+  { to: '/audit', label: 'Riwayat', icon: History, roles: ['ADMIN', 'MANAGER'] },
 ];
 
 /**

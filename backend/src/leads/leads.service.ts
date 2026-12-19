@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { LeadStage, Prisma } from '../generated/prisma/client.js';
+import { AuditAction, AuditEntity, LeadStage, Prisma } from '../generated/prisma/client.js';
+import { AuditService } from '../audit/audit.service.js';
+import { diffChanges, snapshot } from '../audit/audit.utils.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { assertOwner, canSeeAll, ownerFilter } from '../common/utils/access.js';
@@ -8,9 +10,17 @@ import { CreateLeadDto, LeadQueryDto, UpdateLeadDto } from './dto/lead.dto.js';
 
 const CLOSED: LeadStage[] = [LeadStage.WON, LeadStage.LOST];
 
+/** Field lead yang dicatat di audit log. "owner" berisi nama sales, bukan id, agar mudah dibaca. */
+const AUDIT_FIELDS = ['name', 'company', 'email', 'phone', 'source', 'value', 'notes', 'owner'] as const;
+type LeadWithOwner = Prisma.LeadGetPayload<{ include: { owner: { select: { name: true } } } }>;
+const auditView = (l: LeadWithOwner) => ({ ...l, owner: l.owner.name });
+
 @Injectable()
 export class LeadsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async findAll(user: AuthUser, query: LeadQueryDto) {
     const where: Prisma.LeadWhereInput = {
@@ -79,6 +89,15 @@ export class LeadsService {
     const ownerId = canSeeAll(user) && dto.ownerId ? dto.ownerId : user.id;
     const lead = await this.prisma.lead.create({
       data: { ...dto, email: dto.email?.toLowerCase(), ownerId },
+      include: { owner: { select: { name: true } } },
+    });
+    await this.audit.log({
+      action: AuditAction.CREATE,
+      entityType: AuditEntity.LEAD,
+      entityId: lead.id,
+      entityLabel: lead.name,
+      changes: snapshot(auditView(lead), [...AUDIT_FIELDS, 'stage'], 'to'),
+      actor: user,
     });
     // Jika langsung dibuat dengan tahap WON/LOST, jalankan logika tahap.
     if (dto.stage && CLOSED.includes(dto.stage)) return this.updateStage(user, lead.id, dto.stage);
@@ -89,14 +108,24 @@ export class LeadsService {
     const lead = await this.getOwned(user, id);
     const { stage, ownerId, ...rest } = dto;
 
-    await this.prisma.lead.update({
+    const updated = await this.prisma.lead.update({
       where: { id },
+      include: { owner: { select: { name: true } } },
       data: {
         ...rest,
         email: rest.email?.toLowerCase(),
         // Sales tidak boleh memindahkan lead ke sales lain.
         ...(ownerId && canSeeAll(user) ? { ownerId } : {}),
       },
+    });
+
+    await this.audit.log({
+      action: AuditAction.UPDATE,
+      entityType: AuditEntity.LEAD,
+      entityId: id,
+      entityLabel: updated.name,
+      changes: diffChanges(auditView(lead), auditView(updated), [...AUDIT_FIELDS]),
+      actor: user,
     });
 
     if (stage && stage !== lead.stage) return this.updateStage(user, id, stage);
@@ -113,6 +142,8 @@ export class LeadsService {
    */
   async updateStage(user: AuthUser, id: string, stage: LeadStage) {
     const lead = await this.getOwned(user, id);
+    if (lead.stage === stage) return this.findOne(user, id);
+    let newCustomer: { id: string; name: string; company: string | null } | null = null;
 
     await this.prisma.$transaction(async (tx) => {
       let customerId = lead.customerId;
@@ -128,6 +159,7 @@ export class LeadsService {
           },
         });
         customerId = customer.id;
+        newCustomer = customer;
       }
 
       await tx.lead.update({
@@ -136,17 +168,45 @@ export class LeadsService {
       });
     });
 
+    await this.audit.log({
+      action: AuditAction.UPDATE,
+      entityType: AuditEntity.LEAD,
+      entityId: id,
+      entityLabel: lead.name,
+      changes: [{ field: 'stage', from: lead.stage, to: stage }],
+      actor: user,
+    });
+    const created = newCustomer as { id: string; name: string; company: string | null } | null;
+    if (created) {
+      await this.audit.log({
+        action: AuditAction.CREATE,
+        entityType: AuditEntity.CUSTOMER,
+        entityId: created.id,
+        entityLabel: created.company ?? created.name,
+        changes: [{ field: 'fromLead', from: null, to: lead.name }],
+        actor: user,
+      });
+    }
+
     return this.findOne(user, id);
   }
 
   async remove(user: AuthUser, id: string) {
-    await this.getOwned(user, id);
+    const lead = await this.getOwned(user, id);
     await this.prisma.lead.delete({ where: { id } });
+    await this.audit.log({
+      action: AuditAction.DELETE,
+      entityType: AuditEntity.LEAD,
+      entityId: id,
+      entityLabel: lead.name,
+      changes: snapshot(auditView(lead), [...AUDIT_FIELDS, 'stage'], 'from'),
+      actor: user,
+    });
     return { success: true };
   }
 
   private async getOwned(user: AuthUser, id: string) {
-    const lead = await this.prisma.lead.findUnique({ where: { id } });
+    const lead = await this.prisma.lead.findUnique({ where: { id }, include: { owner: { select: { name: true } } } });
     if (!lead) throw new NotFoundException('Lead tidak ditemukan');
     assertOwner(user, lead.ownerId);
     return lead;

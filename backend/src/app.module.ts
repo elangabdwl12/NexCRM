@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { DemoModule } from './demo/demo.module.js';
+import { AuditModule } from './audit/audit.module.js';
 import { RateLimitGuard } from './common/guards/rate-limit.guard.js';
 import { validateEnv } from './config/env.js';
 import { ReportsModule } from './reports/reports.module.js';
@@ -34,6 +35,7 @@ import { HealthController } from './health.controller.js';
       },
     }),
     PrismaModule,
+    AuditModule,
     AuthModule,
     UsersModule,
     LeadsModule,

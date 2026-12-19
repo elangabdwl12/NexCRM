@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client.js';
+import { AuditAction, AuditEntity, Prisma } from '../generated/prisma/client.js';
+import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { assertOwner, canSeeAll } from '../common/utils/access.js';
@@ -7,7 +8,10 @@ import { ActivityQueryDto, CreateActivityDto } from './dto/activity.dto.js';
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async findAll(user: AuthUser, query: ActivityQueryDto) {
     const where: Prisma.ActivityWhereInput = {
@@ -52,10 +56,19 @@ export class ActivitiesService {
       assertOwner(user, customer.ownerId);
     }
 
-    return this.prisma.activity.create({
+    const activity = await this.prisma.activity.create({
       data: { ...dto, date: dto.date ? new Date(dto.date) : new Date(), userId: user.id },
       include: { user: { select: { id: true, name: true } } },
     });
+    await this.audit.log({
+      action: AuditAction.CREATE,
+      entityType: AuditEntity.ACTIVITY,
+      entityId: activity.id,
+      entityLabel: activity.subject,
+      changes: [{ field: 'type', from: null, to: activity.type }],
+      actor: user,
+    });
+    return activity;
   }
 
   async remove(user: AuthUser, id: string) {
@@ -63,6 +76,14 @@ export class ActivitiesService {
     if (!activity) throw new NotFoundException('Aktivitas tidak ditemukan');
     assertOwner(user, activity.userId);
     await this.prisma.activity.delete({ where: { id } });
+    await this.audit.log({
+      action: AuditAction.DELETE,
+      entityType: AuditEntity.ACTIVITY,
+      entityId: id,
+      entityLabel: activity.subject,
+      changes: [{ field: 'type', from: activity.type, to: null }],
+      actor: user,
+    });
     return { success: true };
   }
 }

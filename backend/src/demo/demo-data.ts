@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import {
   ActivityType,
+  AuditAction,
+  AuditEntity,
   LeadStage,
   Prisma,
   PrismaClient,
@@ -154,8 +156,11 @@ export async function seedDemoData(prisma: PrismaClient) {
     });
   });
 
+  const auditLogs = buildAuditLogs(users, leads, customers, transactions);
+
   console.log('Menghapus data lama dan menyimpan data demo...');
   await prisma.$transaction([
+    prisma.auditLog.deleteMany(),
     prisma.activity.deleteMany(),
     prisma.transaction.deleteMany(),
     prisma.lead.deleteMany(),
@@ -166,6 +171,120 @@ export async function seedDemoData(prisma: PrismaClient) {
     prisma.transaction.createMany({ data: transactions }),
     prisma.lead.createMany({ data: leads }),
     prisma.activity.createMany({ data: activities }),
+    prisma.auditLog.createMany({ data: auditLogs }),
   ]);
-  console.log(`Selesai: ${users.length} pengguna, ${leads.length} lead, ${customers.length} pelanggan, ${transactions.length} transaksi, ${activities.length} aktivitas. Login: admin@nexcrm.id / password123`);
+  console.log(`Selesai: ${users.length} pengguna, ${leads.length} lead, ${customers.length} pelanggan, ${transactions.length} transaksi, ${activities.length} aktivitas, ${auditLogs.length} riwayat. Login: admin@nexcrm.id / password123`);
+}
+
+/**
+ * Riwayat (audit log) contoh, disusun dari data demo di atas, supaya halaman Riwayat langsung terisi:
+ * lead dibuat → tahapnya naik satu per satu → (Deal) jadi pelanggan, invoice ditandai lunas,
+ * ditambah beberapa login dan satu login gagal.
+ */
+function buildAuditLogs(
+  users: Prisma.UserCreateManyInput[],
+  leads: Prisma.LeadCreateManyInput[],
+  customers: Prisma.CustomerCreateManyInput[],
+  transactions: Prisma.TransactionCreateManyInput[],
+): Prisma.AuditLogCreateManyInput[] {
+  const logs: Prisma.AuditLogCreateManyInput[] = [];
+  const nameOf = (id: string) => users.find((u) => u.id === id)!.name;
+  const at = (d: Date | string) => new Date(d);
+  const ORDER: LeadStage[] = [LeadStage.NEW, LeadStage.CONTACTED, LeadStage.PROPOSAL, LeadStage.NEGOTIATION];
+
+  for (const lead of leads) {
+    const actor = { actorId: lead.ownerId, actorName: nameOf(lead.ownerId) };
+    const created = at(lead.createdAt!);
+    logs.push({
+      ...actor,
+      action: AuditAction.CREATE,
+      entityType: AuditEntity.LEAD,
+      entityId: lead.id,
+      entityLabel: lead.name,
+      changes: [
+        { field: 'company', from: null, to: lead.company ?? null },
+        { field: 'value', from: null, to: Number(lead.value) },
+        { field: 'stage', from: null, to: LeadStage.NEW },
+      ],
+      createdAt: created,
+    });
+
+    // Jalur tahap: NEW → ... → tahap akhir. LOST berhenti di tahap acak sebelum gagal.
+    const stage = lead.stage!;
+    const path: LeadStage[] =
+      stage === LeadStage.WON
+        ? [...ORDER, LeadStage.WON]
+        : stage === LeadStage.LOST
+          ? [...ORDER.slice(0, 2 + Math.floor(rand() * 3)), LeadStage.LOST]
+          : ORDER.slice(0, ORDER.indexOf(stage) + 1);
+    // Lead yang masih berjalan: perubahan tahap terakhir terjadi dalam 1-10 hari terakhir.
+    const end = lead.closedAt
+      ? at(lead.closedAt)
+      : new Date(Math.max(created.getTime() + 3600_000, Date.now() - (1 + rand() * 9) * 864e5));
+    const step = (end.getTime() - created.getTime()) / Math.max(path.length - 1, 1);
+    for (let k = 1; k < path.length; k++) {
+      const when = new Date(created.getTime() + step * k);
+      logs.push({
+        ...actor,
+        action: AuditAction.UPDATE,
+        entityType: AuditEntity.LEAD,
+        entityId: lead.id,
+        entityLabel: lead.name,
+        changes: [{ field: 'stage', from: path[k - 1], to: path[k] }],
+        createdAt: when,
+      });
+      if (path[k] === LeadStage.WON && lead.customerId) {
+        const c = customers.find((x) => x.id === lead.customerId)!;
+        logs.push({
+          ...actor,
+          action: AuditAction.CREATE,
+          entityType: AuditEntity.CUSTOMER,
+          entityId: c.id,
+          entityLabel: c.company ?? c.name,
+          changes: [{ field: 'fromLead', from: null, to: lead.name }],
+          createdAt: new Date(when.getTime() + 1000),
+        });
+      }
+    }
+  }
+
+  // Invoice yang lunas: catat perubahan status menjadi PAID.
+  for (const t of transactions) {
+    if (t.status !== TransactionStatus.PAID || !t.paidAt) continue;
+    const c = customers.find((x) => x.id === t.customerId)!;
+    logs.push({
+      actorId: c.ownerId,
+      actorName: nameOf(c.ownerId),
+      action: AuditAction.UPDATE,
+      entityType: AuditEntity.TRANSACTION,
+      entityLabel: t.invoiceNumber,
+      changes: [{ field: 'status', from: TransactionStatus.PENDING, to: TransactionStatus.PAID }],
+      createdAt: at(t.paidAt),
+    });
+  }
+
+  // Beberapa login terakhir + satu percobaan login gagal.
+  users.forEach((u, k) => {
+    logs.push({
+      actorId: u.id,
+      actorName: u.name,
+      action: AuditAction.LOGIN,
+      entityType: AuditEntity.USER,
+      entityId: u.id,
+      entityLabel: u.name,
+      ip: '103.10.' + (20 + k) + '.' + (11 + k * 7),
+      createdAt: new Date(Date.now() - (k + 1) * 5 * 3600_000),
+    });
+  });
+  logs.push({
+    actorName: 'Tidak dikenal',
+    action: AuditAction.LOGIN_FAILED,
+    entityType: AuditEntity.USER,
+    entityId: users[0].id,
+    entityLabel: users[0].email,
+    ip: '45.83.112.9',
+    createdAt: new Date(Date.now() - 26 * 3600_000),
+  });
+
+  return logs;
 }

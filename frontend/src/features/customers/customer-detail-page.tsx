@@ -13,6 +13,7 @@ import { ErrorState, StageBadge, StatusBadge } from '@/components/common';
 import { CustomerFormDialog } from './customer-form-dialog';
 import { ActivityTimeline } from '@/features/activities/activity-timeline';
 import { ActivityFormDialog } from '@/features/activities/activity-form-dialog';
+import { EntityHistory } from '@/features/audit/entity-history';
 import { TransactionFormDialog } from '@/features/transactions/transaction-form-dialog';
 
 export function CustomerDetailPage() {
@@ -143,6 +144,7 @@ export function CustomerDetailPage() {
               <ActivityTimeline activities={c.activities ?? []} invalidateKey={key} />
             </CardContent>
           </Card>
+          <EntityHistory type="CUSTOMER" id={c.id} />
         </div>
       </div>
 

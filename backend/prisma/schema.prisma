@@ -46,6 +46,22 @@ enum TransactionStatus {
   OVERDUE // Jatuh tempo
 }
 
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGIN_FAILED
+}
+
+enum AuditEntity {
+  LEAD
+  CUSTOMER
+  TRANSACTION
+  ACTIVITY
+  USER
+}
+
 // ---------- Tabel ----------
 
 model User {
@@ -64,6 +80,7 @@ model User {
   leads      Lead[]
   customers  Customer[]
   activities Activity[]
+  auditLogs  AuditLog[]
 }
 
 model Customer {
@@ -144,4 +161,29 @@ model Transaction {
 
   @@index([customerId])
   @@index([status])
+}
+
+/**
+ * Audit log: catatan otomatis "siapa melakukan apa, pada data mana, kapan".
+ * - entityId sengaja BUKAN relasi, agar catatan tetap ada walaupun datanya sudah dihapus.
+ * - entityLabel & actorName disimpan sebagai salinan (snapshot) karena alasan yang sama.
+ * - changes berisi daftar perubahan field: [{ field, from, to }].
+ * Tidak ada endpoint untuk mengubah atau menghapus log (append-only).
+ */
+model AuditLog {
+  id          String      @id @default(uuid())
+  action      AuditAction
+  entityType  AuditEntity
+  entityId    String?
+  entityLabel String
+  changes     Json?
+  actorId     String?
+  actor       User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorName   String
+  ip          String?
+  createdAt   DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId])
 }

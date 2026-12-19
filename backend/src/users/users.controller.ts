@@ -24,14 +24,14 @@ export class UsersController {
   @Post()
   @Roles(Role.ADMIN)
   @DemoLocked()
-  create(@Body() dto: CreateUserDto) {
-    return this.users.create(dto);
+  create(@Body() dto: CreateUserDto, @CurrentUser() user: AuthUser) {
+    return this.users.create(dto, user);
   }
 
   @Patch(':id')
   @Roles(Role.ADMIN)
   @DemoLocked()
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto, @CurrentUser() user: AuthUser) {
-    return this.users.update(id, dto, user.id);
+    return this.users.update(id, dto, user);
   }
 }

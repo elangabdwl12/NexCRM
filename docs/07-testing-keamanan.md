@@ -13,10 +13,13 @@
 | `backend/src/common/guards/rate-limit.guard.spec.ts` | Batas request per menit | 2 |
 | `backend/src/common/guards/demo-mode.guard.spec.ts` | Mode demo mengunci ganti password & kelola user | 2 |
 | `backend/src/demo/demo-reset.spec.ts` | Reset demo harian hanya dengan kunci rahasia & mode demo | 2 |
+| `backend/src/audit/audit.utils.spec.ts` | Hanya field yang berubah dicatat, normalisasi Decimal/Date, snapshot | 5 |
+| `backend/src/auth/auth.service.spec.ts` (audit) | Login gagal tercatat tanpa menyimpan password | 1 |
 | `frontend/src/lib/format.test.ts` | Format Rupiah, tanggal, waktu relatif, inisial | 5 |
 | `frontend/src/features/auth/login-page.test.tsx` | Validasi form login, tombol akun demo | 2 |
 | `frontend/src/features/profile/password-schema.test.ts` | Aturan password baru & konfirmasi | 4 |
 | `frontend/src/features/reports/report-presets.test.ts` | Pilihan periode laporan (termasuk pergantian tahun) | 4 |
+| `frontend/src/features/audit/audit-format.test.ts` | Teks riwayat: label tahap/status, kalimat aksi, link data | 5 |
 
 Jalankan dengan `npm test` di masing-masing folder.
 
@@ -31,6 +34,7 @@ Jalankan dengan `npm test` di masing-masing folder.
 | `e2e/tests/transactions.spec.ts` | Buat transaksi, tandai lunas |
 | `e2e/tests/reports.spec.ts` | Laporan penjualan Manajer, unduh CSV |
 | `e2e/tests/roles.spec.ts` | Sales tidak bisa membuka menu/halaman/API Pengguna (403), Manajer bisa |
+| `e2e/tests/audit.spec.ts` | Perubahan lead muncul di panel riwayat detail lead & halaman Riwayat; Sales tidak bisa membuka Riwayat (403) |
 
 Cara kerjanya (`e2e/playwright.config.ts`):
 
@@ -76,6 +80,7 @@ Jika ada yang gagal, Playwright menyimpan screenshot dan trace di `e2e/test-resu
 | Clickjacking, MIME sniffing, dll. | Header keamanan dari **helmet** | `main.ts` |
 | Konfigurasi salah di server | Aplikasi menolak start jika `DATABASE_URL` kosong atau `JWT_SECRET` kurang dari 32 karakter | `config/env.ts` |
 | Bocornya detail error database | Diubah menjadi pesan umum oleh exception filter | `prisma-exception.filter.ts` |
+| Perubahan data tidak bisa dilacak | **Audit log** otomatis (siapa, apa, kapan, nilai lama → baru), termasuk login gagal + IP; hanya bisa dibaca, password tidak pernah dicatat | `audit/` |
 | Rahasia ikut ke GitHub | `.env` ada di `.gitignore`, contoh di `.env.example` | `.gitignore` |
 
 ### Kenapa cookie httpOnly, bukan localStorage?
@@ -88,7 +93,8 @@ Catatan deploy: cookie `sameSite: lax` hanya dikirim jika frontend dan API diang
 
 - **Refresh token** agar sesi bisa diperpanjang tanpa login ulang setiap hari.
 - **CI di GitHub Actions** agar unit test dan test end-to-end berjalan otomatis setiap push.
-- **Audit log**: mencatat siapa mengubah apa dan kapan.
+- **Rate limit di Redis** agar batas percobaan login berlaku sama di semua instance server.
+- **Lupa password & verifikasi email** (butuh layanan pengiriman email).
 - **Code splitting** halaman dengan `React.lazy` agar file JavaScript awal lebih kecil.
 
 Lanjut ke [8. Glosarium & latihan](08-glosarium-latihan.md).

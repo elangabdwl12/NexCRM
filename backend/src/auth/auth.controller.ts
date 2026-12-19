@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Ip, Patch, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -28,8 +28,8 @@ export class AuthController {
   @RateLimit({ limit: 5, ttl: 60_000 })
   @Post('login')
   @HttpCode(200)
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const { accessToken, user } = await this.auth.login(dto);
+  async login(@Body() dto: LoginDto, @Ip() ip: string, @Res({ passthrough: true }) res: Response) {
+    const { accessToken, user } = await this.auth.login(dto, ip);
     res.cookie(AUTH_COOKIE, accessToken, authCookieOptions());
     return { user };
   }

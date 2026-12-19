@@ -15,6 +15,7 @@ import { ErrorState, StageBadge } from '@/components/common';
 import { LeadFormDialog } from './lead-form-dialog';
 import { ActivityTimeline } from '@/features/activities/activity-timeline';
 import { ActivityFormDialog } from '@/features/activities/activity-form-dialog';
+import { EntityHistory } from '@/features/audit/entity-history';
 
 export function LeadDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -130,6 +131,9 @@ export function LeadDetailPage() {
             <ActivityTimeline activities={lead.activities ?? []} invalidateKey={key} />
           </CardContent>
         </Card>
+        <div className="lg:col-span-3">
+          <EntityHistory type="LEAD" id={lead.id} />
+        </div>
       </div>
 
       <LeadFormDialog open={editOpen} onOpenChange={setEditOpen} lead={lead} />

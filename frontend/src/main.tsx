@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router';
 import { Toaster } from 'sonner';
 import { MotionConfig } from 'motion/react';
@@ -13,7 +13,12 @@ import './index.css';
  * QueryClient (TanStack Query) mengelola data dari API:
  * caching, loading state, dan memuat ulang data setelah ada perubahan.
  */
-const queryClient = new QueryClient({
+const queryClient: QueryClient = new QueryClient({
+  // Setiap perubahan data yang berhasil membuat catatan riwayat baru di server,
+  // jadi data riwayat (audit log) di cache ditandai usang agar diambil ulang.
+  mutationCache: new MutationCache({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['audit-logs'] }),
+  }),
   defaultOptions: {
     queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
   },

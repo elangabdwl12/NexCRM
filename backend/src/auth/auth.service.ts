@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AuditAction, AuditEntity } from '../generated/prisma/client.js';
+import { AuditService } from '../audit/audit.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto.js';
 
@@ -20,6 +22,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
@@ -28,15 +31,37 @@ export class AuthService {
    * 2. Bandingkan password dengan hash di database (bcrypt).
    * 3. Jika cocok, buat token JWT berisi id, email, nama, dan role.
    */
-  async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email.toLowerCase() } });
+  async login(dto: LoginDto, ip?: string) {
+    const email = dto.email.toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
 
     // Pesan sengaja dibuat sama agar penyerang tidak tahu email mana yang terdaftar.
     const invalid = new UnauthorizedException('Email atau password salah');
-    if (!user || !user.isActive) throw invalid;
+    // Login gagal dicatat (tanpa password!) agar percobaan menebak password terlihat di Riwayat.
+    const fail = async () => {
+      await this.audit.log({
+        action: AuditAction.LOGIN_FAILED,
+        entityType: AuditEntity.USER,
+        entityId: user?.id ?? null,
+        entityLabel: email,
+        actor: null,
+        ip,
+      });
+      return invalid;
+    };
+    if (!user || !user.isActive) throw await fail();
 
     const match = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!match) throw invalid;
+    if (!match) throw await fail();
+
+    await this.audit.log({
+      action: AuditAction.LOGIN,
+      entityType: AuditEntity.USER,
+      entityId: user.id,
+      entityLabel: user.name,
+      actor: user,
+      ip,
+    });
 
     return {
       accessToken: await this.signToken(user),
@@ -54,8 +79,22 @@ export class AuthService {
     return user;
   }
 
-  updateProfile(userId: string, dto: UpdateProfileDto) {
-    return this.prisma.user.update({ where: { id: userId }, data: { name: dto.name.trim() }, select: profileFields });
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const before = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { name: dto.name.trim() },
+      select: profileFields,
+    });
+    await this.audit.log({
+      action: AuditAction.UPDATE,
+      entityType: AuditEntity.USER,
+      entityId: userId,
+      entityLabel: updated.name,
+      changes: before && before.name !== updated.name ? [{ field: 'name', from: before.name, to: updated.name }] : [],
+      actor: updated,
+    });
+    return updated;
   }
 
   /**
@@ -78,6 +117,14 @@ export class AuthService {
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: { passwordHash: await bcrypt.hash(dto.newPassword, 10), passwordChangedAt: passwordChangedNow() },
+    });
+    await this.audit.log({
+      action: AuditAction.UPDATE,
+      entityType: AuditEntity.USER,
+      entityId: userId,
+      entityLabel: updated.name,
+      changes: [{ field: 'password', from: null, to: 'CHANGED' }],
+      actor: updated,
     });
     return this.signToken(updated);
   }

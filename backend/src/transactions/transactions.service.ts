@@ -1,14 +1,28 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, TransactionStatus } from '../generated/prisma/client.js';
+import { AuditAction, AuditEntity, Prisma, TransactionStatus } from '../generated/prisma/client.js';
+import { AuditService } from '../audit/audit.service.js';
+import { diffChanges, snapshot } from '../audit/audit.utils.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { assertOwner, canSeeAll } from '../common/utils/access.js';
 import { toNumber } from '../common/utils/money.js';
 import { CreateTransactionDto, TransactionQueryDto, UpdateTransactionDto } from './dto/transaction.dto.js';
 
+/** Field transaksi yang dicatat di audit log. */
+const TRX_FIELDS: ('description' | 'amount' | 'status' | 'dueDate' | 'paidAt')[] = [
+  'description',
+  'amount',
+  'status',
+  'dueDate',
+  'paidAt',
+];
+
 @Injectable()
 export class TransactionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   /** Transaksi PENDING yang lewat jatuh tempo otomatis ditandai OVERDUE. */
   private markOverdue() {
@@ -81,6 +95,14 @@ export class TransactionsService {
         invoiceNumber: await this.nextInvoiceNumber(),
       },
     });
+    await this.audit.log({
+      action: AuditAction.CREATE,
+      entityType: AuditEntity.TRANSACTION,
+      entityId: trx.id,
+      entityLabel: trx.invoiceNumber,
+      changes: snapshot({ ...trx, customer: customer.company ?? customer.name }, ['customer', ...TRX_FIELDS], 'to'),
+      actor: user,
+    });
     return { ...trx, amount: toNumber(trx.amount) };
   }
 
@@ -96,12 +118,28 @@ export class TransactionsService {
           dto.status === undefined ? undefined : dto.status === TransactionStatus.PAID ? (trx.paidAt ?? new Date()) : null,
       },
     });
+    await this.audit.log({
+      action: AuditAction.UPDATE,
+      entityType: AuditEntity.TRANSACTION,
+      entityId: id,
+      entityLabel: updated.invoiceNumber,
+      changes: diffChanges(trx, updated, TRX_FIELDS),
+      actor: user,
+    });
     return { ...updated, amount: toNumber(updated.amount) };
   }
 
   async remove(user: AuthUser, id: string) {
-    await this.getOwned(user, id);
+    const trx = await this.getOwned(user, id);
     await this.prisma.transaction.delete({ where: { id } });
+    await this.audit.log({
+      action: AuditAction.DELETE,
+      entityType: AuditEntity.TRANSACTION,
+      entityId: id,
+      entityLabel: trx.invoiceNumber,
+      changes: snapshot({ ...trx, customer: trx.customer.company ?? trx.customer.name }, ['customer', ...TRX_FIELDS], 'from'),
+      actor: user,
+    });
     return { success: true };
   }
 

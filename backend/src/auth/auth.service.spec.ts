@@ -10,11 +10,13 @@ import { AuthService } from './auth.service.js';
 describe('AuthService', () => {
   const jwt = new JwtService({ secret: 'test-secret' });
   let prisma: { user: { findUnique: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> } };
+  let audit: { log: ReturnType<typeof vi.fn> };
   let service: AuthService;
 
   beforeEach(async () => {
     prisma = { user: { findUnique: vi.fn(), update: vi.fn() } };
-    service = new AuthService(prisma as never, jwt);
+    audit = { log: vi.fn() };
+    service = new AuthService(prisma as never, jwt, audit as never);
   });
 
   it('login berhasil mengembalikan token dan data user', async () => {
@@ -44,6 +46,15 @@ describe('AuthService', () => {
     await expect(service.login({ email: 'sari@nexcrm.id', password: 'salah123' })).rejects.toThrow(
       UnauthorizedException,
     );
+  });
+
+  it('login gagal dicatat di audit log tanpa menyimpan password', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', isActive: true, passwordHash: await bcrypt.hash('rahasia123', 4) });
+    await expect(service.login({ email: 'Sari@nexcrm.id', password: 'salah123' }, '1.2.3.4')).rejects.toThrow();
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'LOGIN_FAILED', entityLabel: 'sari@nexcrm.id', actor: null, ip: '1.2.3.4' }),
+    );
+    expect(JSON.stringify(audit.log.mock.calls)).not.toContain('salah123');
   });
 
   it('email tidak terdaftar ditolak dengan pesan yang sama', async () => {
