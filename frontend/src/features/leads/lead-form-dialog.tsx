@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, clean } from '@/lib/api';
+import { api, clean, forUpdate } from '@/lib/api';
 import { LEAD_SOURCES, STAGES } from '@/lib/constants';
 import type { Lead, LeadStage } from '@/lib/types';
 import { useAuth } from '@/context/auth';
@@ -75,8 +75,7 @@ export function LeadFormDialog({
   // useMutation: kirim perubahan ke API, lalu perbarui cache yang terkait.
   const mutation = useMutation({
     mutationFn: (values: FormValues) => {
-      const body = clean(values);
-      return isEdit ? api.patch<Lead>(`/leads/${lead!.id}`, body) : api.post<Lead>('/leads', body);
+      return isEdit ? api.patch<Lead>(`/leads/${lead!.id}`, forUpdate(values)) : api.post<Lead>('/leads', clean(values));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });

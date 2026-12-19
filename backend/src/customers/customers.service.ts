@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { assertOwner, canSeeAll, ownerFilter } from '../common/utils/access.js';
 import { toNumber } from '../common/utils/money.js';
+import { assertActiveOwner, normalizeEmail } from '../common/utils/fields.js';
 import { CreateCustomerDto, CustomerQueryDto, UpdateCustomerDto } from './dto/customer.dto.js';
 
 /** Field pelanggan yang dicatat di audit log ("owner" = nama sales pemilik). */
@@ -94,8 +95,9 @@ export class CustomersService {
 
   async create(user: AuthUser, dto: CreateCustomerDto) {
     const ownerId = canSeeAll(user) && dto.ownerId ? dto.ownerId : user.id;
+    if (ownerId !== user.id) await assertActiveOwner(this.prisma, ownerId);
     const customer = await this.prisma.customer.create({
-      data: { ...dto, email: dto.email?.toLowerCase(), ownerId },
+      data: { ...dto, email: normalizeEmail(dto.email), ownerId },
       include: { owner: { select: { name: true } } },
     });
     await this.audit.log({
@@ -113,9 +115,10 @@ export class CustomersService {
   async update(user: AuthUser, id: string, dto: UpdateCustomerDto) {
     const before = await this.getOwned(user, id);
     const { ownerId, ...rest } = dto;
+    if (ownerId && canSeeAll(user) && ownerId !== before.ownerId) await assertActiveOwner(this.prisma, ownerId);
     const updated = await this.prisma.customer.update({
       where: { id },
-      data: { ...rest, email: rest.email?.toLowerCase(), ...(ownerId && canSeeAll(user) ? { ownerId } : {}) },
+      data: { ...rest, email: normalizeEmail(rest.email), ...(ownerId && canSeeAll(user) ? { ownerId } : {}) },
       include: { owner: { select: { name: true } } },
     });
     await this.audit.log({

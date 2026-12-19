@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { assertOwner, canSeeAll } from '../common/utils/access.js';
 import { toNumber } from '../common/utils/money.js';
+import { resolveStatus } from './transaction-status.js';
 import { CreateTransactionDto, TransactionQueryDto, UpdateTransactionDto } from './dto/transaction.dto.js';
 
 /** Field transaksi yang dicatat di audit log. */
@@ -85,15 +86,13 @@ export class TransactionsService {
     if (!customer) throw new NotFoundException('Pelanggan tidak ditemukan');
     assertOwner(user, customer.ownerId);
 
-    const status = dto.status ?? TransactionStatus.PENDING;
-    const trx = await this.prisma.transaction.create({
-      data: {
-        ...dto,
-        status,
-        dueDate: new Date(dto.dueDate),
-        paidAt: status === TransactionStatus.PAID ? new Date() : null,
-        invoiceNumber: await this.nextInvoiceNumber(),
-      },
+    const dueDate = new Date(dto.dueDate);
+    const status = resolveStatus(dto.status ?? TransactionStatus.PENDING, dueDate);
+    const trx = await this.createWithInvoiceNumber({
+      ...dto,
+      status,
+      dueDate,
+      paidAt: status === TransactionStatus.PAID ? new Date() : null,
     });
     await this.audit.log({
       action: AuditAction.CREATE,
@@ -108,14 +107,17 @@ export class TransactionsService {
 
   async update(user: AuthUser, id: string, dto: UpdateTransactionDto) {
     const trx = await this.getOwned(user, id);
+    const dueDate = dto.dueDate ? new Date(dto.dueDate) : trx.dueDate;
+    // Status dihitung ulang dari jatuh tempo: tagihan yang dimundurkan tidak lagi "Terlambat".
+    const status = resolveStatus(dto.status ?? trx.status, dueDate);
     const updated = await this.prisma.transaction.update({
       where: { id },
       data: {
         ...dto,
-        dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
-        // Saat status berubah menjadi PAID, catat tanggal pelunasan.
-        paidAt:
-          dto.status === undefined ? undefined : dto.status === TransactionStatus.PAID ? (trx.paidAt ?? new Date()) : null,
+        status,
+        dueDate,
+        // Saat status berubah menjadi PAID, catat tanggal pelunasan; jika dibatalkan, kosongkan.
+        paidAt: status === TransactionStatus.PAID ? (trx.paidAt ?? new Date()) : null,
       },
     });
     await this.audit.log({
@@ -148,6 +150,21 @@ export class TransactionsService {
     if (!trx) throw new NotFoundException('Transaksi tidak ditemukan');
     assertOwner(user, trx.customer.ownerId);
     return trx;
+  }
+
+  /**
+   * Dua request bersamaan bisa mendapat nomor invoice yang sama (keduanya membaca nomor terakhir yang sama).
+   * Kolom invoiceNumber unik, jadi yang kalah ditolak database (P2002): coba lagi dengan nomor berikutnya.
+   */
+  private async createWithInvoiceNumber(data: Omit<Prisma.TransactionUncheckedCreateInput, 'invoiceNumber'>) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.prisma.transaction.create({ data: { ...data, invoiceNumber: await this.nextInvoiceNumber() } });
+      } catch (e) {
+        const duplicate = e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+        if (!duplicate || attempt >= 3) throw e;
+      }
+    }
   }
 
   /** Nomor invoice berurutan per bulan, contoh: INV-202612-0007 */

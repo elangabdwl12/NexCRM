@@ -70,7 +70,19 @@ export const api = {
   },
 };
 
-/** Ubah string kosong dari form menjadi undefined agar tidak dikirim ke API. */
+/** Untuk form TAMBAH: string kosong dari form tidak dikirim ke API. */
 export function clean<T extends Record<string, unknown>>(obj: T): Partial<T> {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== '' && v !== undefined)) as Partial<T>;
+}
+
+/**
+ * Untuk form UBAH: string kosong dikirim sebagai null, artinya "kosongkan kolom ini".
+ * Jika memakai clean(), kolom yang dihapus pengguna tidak terkirim dan nilai lamanya tetap tersimpan.
+ */
+export function forUpdate<T extends Record<string, unknown>>(obj: T): { [K in keyof T]: T[K] | null } {
+  return Object.fromEntries(
+    Object.entries(obj)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, v === '' ? null : v]),
+  ) as { [K in keyof T]: T[K] | null };
 }

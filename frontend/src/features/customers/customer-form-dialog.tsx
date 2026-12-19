@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, clean } from '@/lib/api';
+import { api, clean, forUpdate } from '@/lib/api';
 import type { Customer } from '@/lib/types';
 import { useAuth } from '@/context/auth';
 import { useUserOptions } from '@/hooks/use-user-options';
@@ -57,7 +57,7 @@ export function CustomerFormDialog({
 
   const mutation = useMutation({
     mutationFn: (v: FormValues) =>
-      isEdit ? api.patch(`/customers/${customer!.id}`, clean(v)) : api.post('/customers', clean(v)),
+      isEdit ? api.patch(`/customers/${customer!.id}`, forUpdate(v)) : api.post('/customers', clean(v)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });

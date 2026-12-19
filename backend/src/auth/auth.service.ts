@@ -7,6 +7,12 @@ import { AuditService } from '../audit/audit.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto.js';
 
+/**
+ * Hash palsu untuk email yang tidak terdaftar. bcrypt tetap dijalankan agar waktu respons
+ * sama dengan email terdaftar; jika tidak, penyerang bisa menebak email mana yang ada dari kecepatan respons.
+ */
+const DUMMY_HASH = bcrypt.hashSync('nexcrm-dummy-password', 10);
+
 const profileFields = { id: true, name: true, email: true, role: true, isActive: true, createdAt: true };
 
 /**
@@ -48,10 +54,8 @@ export class AuthService {
       });
       return invalid;
     };
-    if (!user || !user.isActive) throw await fail();
-
-    const match = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!match) throw await fail();
+    const match = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !user.isActive || !match) throw await fail();
 
     await this.audit.log({
       action: AuditAction.LOGIN,

@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { assertOwner, canSeeAll, ownerFilter } from '../common/utils/access.js';
 import { toNumber } from '../common/utils/money.js';
+import { assertActiveOwner, normalizeEmail } from '../common/utils/fields.js';
 import { CreateLeadDto, LeadQueryDto, UpdateLeadDto } from './dto/lead.dto.js';
 
 const CLOSED: LeadStage[] = [LeadStage.WON, LeadStage.LOST];
@@ -87,8 +88,13 @@ export class LeadsService {
 
   async create(user: AuthUser, dto: CreateLeadDto) {
     const ownerId = canSeeAll(user) && dto.ownerId ? dto.ownerId : user.id;
+    if (ownerId !== user.id) await assertActiveOwner(this.prisma, ownerId);
+    // Lead yang langsung dibuat sebagai Deal/Gagal disimpan dulu sebagai "Baru",
+    // lalu dipindahkan lewat updateStage agar aturan bisnisnya jalan (jadi pelanggan, closedAt).
+    const { stage, ...data } = dto;
+    const closed = !!stage && CLOSED.includes(stage);
     const lead = await this.prisma.lead.create({
-      data: { ...dto, email: dto.email?.toLowerCase(), ownerId },
+      data: { ...data, ...(stage && !closed ? { stage } : {}), email: normalizeEmail(dto.email), ownerId },
       include: { owner: { select: { name: true } } },
     });
     await this.audit.log({
@@ -100,20 +106,21 @@ export class LeadsService {
       actor: user,
     });
     // Jika langsung dibuat dengan tahap WON/LOST, jalankan logika tahap.
-    if (dto.stage && CLOSED.includes(dto.stage)) return this.updateStage(user, lead.id, dto.stage);
+    if (closed) return this.updateStage(user, lead.id, stage);
     return { ...lead, value: toNumber(lead.value) };
   }
 
   async update(user: AuthUser, id: string, dto: UpdateLeadDto) {
     const lead = await this.getOwned(user, id);
     const { stage, ownerId, ...rest } = dto;
+    if (ownerId && canSeeAll(user) && ownerId !== lead.ownerId) await assertActiveOwner(this.prisma, ownerId);
 
     const updated = await this.prisma.lead.update({
       where: { id },
       include: { owner: { select: { name: true } } },
       data: {
         ...rest,
-        email: rest.email?.toLowerCase(),
+        email: normalizeEmail(rest.email),
         // Sales tidak boleh memindahkan lead ke sales lain.
         ...(ownerId && canSeeAll(user) ? { ownerId } : {}),
       },

@@ -1,4 +1,5 @@
 import { Controller, ForbiddenException, Get, Headers, HttpCode, Logger } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
 import { Public } from '../common/decorators/public.decorator.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { seedDemoData } from './demo-data.js';
@@ -15,7 +16,11 @@ import { seedDemoData } from './demo-data.js';
 export function isAuthorizedCron(authorization: string | undefined, env: NodeJS.ProcessEnv = process.env) {
   if (env.DEMO_MODE !== 'true') return false;
   const secret = env.CRON_SECRET;
-  return !!secret && authorization === `Bearer ${secret}`;
+  if (!secret || !authorization) return false;
+  // Bandingkan dengan waktu konstan agar secret tidak bisa ditebak dari lama respons.
+  const a = Buffer.from(authorization);
+  const b = Buffer.from(`Bearer ${secret}`);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 @Controller('cron')

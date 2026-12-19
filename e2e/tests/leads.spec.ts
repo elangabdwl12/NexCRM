@@ -36,9 +36,33 @@ test('Admin bisa menambah, mencari, mengubah, dan menghapus lead', async ({ page
   await expectToast(page, 'Lead diperbarui');
   await expect(row).toContainText('PT Uji Diperbarui');
 
+  // Mengosongkan kolom opsional benar-benar menghapus nilainya (bukan diam-diam tetap tersimpan)
+  await row.getByRole('button', { name: `Ubah ${name}` }).click();
+  await form.getByLabel('Email').fill('');
+  await form.getByRole('button', { name: 'Simpan' }).click();
+  await expectToast(page, 'Lead diperbarui');
+  await row.getByRole('button', { name: `Ubah ${name}` }).click();
+  await expect(form.getByLabel('Email')).toHaveValue('');
+  await form.getByRole('button', { name: 'Batal' }).click();
+
   // Hapus (dengan konfirmasi)
   await row.getByRole('button', { name: `Hapus ${name}` }).click();
   await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Hapus' }).click();
   await expectToast(page, 'Lead dihapus');
   await expect(page.getByText('Belum ada lead')).toBeVisible();
+});
+
+test('lead yang langsung dibuat dengan tahap Deal otomatis menjadi pelanggan', async ({ page }) => {
+  const name = unique('Deal Langsung');
+  await page.goto('/leads');
+  await page.getByRole('button', { name: 'Tambah lead' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Nama kontak *').fill(name);
+  await form.getByLabel('Tahap').selectOption({ label: 'Deal' });
+  await form.getByRole('button', { name: 'Simpan' }).click();
+  await expectToast(page, 'Lead ditambahkan');
+
+  await openMenu(page, 'Pelanggan');
+  await page.getByPlaceholder('Cari nama, perusahaan, email').fill(name);
+  await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
 });
