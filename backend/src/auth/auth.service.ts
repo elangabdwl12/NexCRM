@@ -31,7 +31,7 @@ export class AuthService {
    * 2. Bandingkan password dengan hash di database (bcrypt).
    * 3. Jika cocok, buat token JWT berisi id, email, nama, dan role.
    */
-  async login(dto: LoginDto, ip?: string) {
+  async login(dto: LoginDto) {
     const email = dto.email.toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
 
@@ -45,7 +45,6 @@ export class AuthService {
         entityId: user?.id ?? null,
         entityLabel: email,
         actor: null,
-        ip,
       });
       return invalid;
     };
@@ -60,7 +59,6 @@ export class AuthService {
       entityId: user.id,
       entityLabel: user.name,
       actor: user,
-      ip,
     });
 
     return {

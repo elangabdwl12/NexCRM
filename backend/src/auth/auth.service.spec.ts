@@ -50,9 +50,9 @@ describe('AuthService', () => {
 
   it('login gagal dicatat di audit log tanpa menyimpan password', async () => {
     prisma.user.findUnique.mockResolvedValue({ id: 'u1', isActive: true, passwordHash: await bcrypt.hash('rahasia123', 4) });
-    await expect(service.login({ email: 'Sari@nexcrm.id', password: 'salah123' }, '1.2.3.4')).rejects.toThrow();
+    await expect(service.login({ email: 'Sari@nexcrm.id', password: 'salah123' })).rejects.toThrow();
     expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'LOGIN_FAILED', entityLabel: 'sari@nexcrm.id', actor: null, ip: '1.2.3.4' }),
+      expect.objectContaining({ action: 'LOGIN_FAILED', entityLabel: 'sari@nexcrm.id', actor: null }),
     );
     expect(JSON.stringify(audit.log.mock.calls)).not.toContain('salah123');
   });

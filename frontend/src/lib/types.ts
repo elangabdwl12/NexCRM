@@ -154,6 +154,5 @@ export interface AuditLog {
   actorId: string | null;
   actorName: string;
   actor: { id: string; name: string; role: Role } | null;
-  ip: string | null;
   createdAt: string;
 }

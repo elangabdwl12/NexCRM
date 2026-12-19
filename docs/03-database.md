@@ -44,7 +44,7 @@ Poin penting:
 
 ## Tabel `AuditLog` (riwayat)
 
-Mencatat setiap perubahan penting: `action` (CREATE, UPDATE, DELETE, LOGIN, LOGIN_FAILED), `entityType` (LEAD, CUSTOMER, TRANSACTION, ACTIVITY, USER), `entityId`, `changes` (JSON berisi `[{ field, from, to }]`), pelaku, IP, dan waktu.
+Mencatat setiap perubahan penting: `action` (CREATE, UPDATE, DELETE, LOGIN, LOGIN_FAILED), `entityType` (LEAD, CUSTOMER, TRANSACTION, ACTIVITY, USER), `entityId`, `changes` (JSON berisi `[{ field, from, to }]`), pelaku, dan waktu. IP pengunjung sengaja **tidak** disimpan (privasi: di demo semua orang memakai akun yang sama dan bisa membuka Riwayat).
 
 Dua keputusan desain yang penting:
 

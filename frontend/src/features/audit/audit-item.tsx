@@ -85,7 +85,6 @@ export function AuditItem({ log, compact = false }: { log: AuditLog; compact?: b
           <time dateTime={log.createdAt} title={formatDate(log.createdAt)}>
             {timeAgo(log.createdAt)}
           </time>
-          {log.ip && !compact && <span>· IP {log.ip}</span>}
         </p>
       </div>
       {!compact && log.action !== 'LOGIN_FAILED' && (

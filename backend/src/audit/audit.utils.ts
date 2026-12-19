@@ -46,16 +46,3 @@ export function snapshot<T extends object>(data: T, fields: (keyof T & string)[]
     .map((f) => (as === 'to' ? { field: f.field, from: null, to: f.value } : { field: f.field, from: f.value, to: null }));
 }
 
-/**
- * Samarkan IP: "36.72.15.201" → "36.72.x.x". Dipakai di demo online, karena semua pengunjung
- * login dengan akun demo yang sama dan bisa membuka halaman Riwayat: IP asli pengunjung lain
- * (data pribadi) tidak boleh terlihat. Dua angka pertama cukup untuk melihat pola (misal satu provider).
- */
-export function maskIp(ip: string | null | undefined): string | null {
-  if (!ip) return null;
-  const v4 = ip.replace(/^::ffff:/, '');
-  const parts = v4.split('.');
-  if (parts.length === 4) return `${parts[0]}.${parts[1]}.x.x`;
-  const groups = ip.split(':').filter(Boolean);
-  return groups.length >= 2 ? `${groups[0]}:${groups[1]}:…` : 'disamarkan';
-}

@@ -91,7 +91,7 @@ Semua akun memakai password `password123`.
 ## Testing
 
 ```bash
-cd backend && npm test     # 34 test: login, ganti password, hak akses, mode demo, rate limit, reset demo, dashboard, laporan & CSV, audit log, validasi .env
+cd backend && npm test     # 33 test: login, ganti password, hak akses, mode demo, rate limit, reset demo, dashboard, laporan & CSV, audit log, validasi .env
 cd frontend && npm test    # 20 test: format, validasi login & password, pilihan periode laporan, teks riwayat
 cd e2e && npm install && npm test   # 15 test end-to-end di browser sungguhan (Playwright)
 ```
