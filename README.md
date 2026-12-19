@@ -1,172 +1,255 @@
 # NexCRM
 
-CRM (Customer Relationship Management) untuk tim penjualan: kelola **lead** (prospek), **pipeline** penjualan dalam papan kanban, **pelanggan**, **riwayat komunikasi**, **transaksi/invoice**, dan **dashboard** laporan penjualan. Dibangun dengan desain Modern SaaS, mode gelap, dan tampilan responsif.
+[![CI](https://github.com/elangabdwl12/NexCRM/actions/workflows/ci.yml/badge.svg)](https://github.com/elangabdwl12/NexCRM/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![React](https://img.shields.io/badge/React-19-61dafb)
+![NestJS](https://img.shields.io/badge/NestJS-12-e0234e)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma_7-336791)
 
-> Proyek portfolio pertama dari roadmap *AI-Assisted Full-Stack Developer*.
+**A full-stack CRM for small sales teams.** Track leads through a drag-and-drop pipeline, turn won deals into customers automatically, log every call and meeting, issue invoices, and see revenue and team performance on a live dashboard. Access is role-based, so each sales rep sees only their own data.
 
-## 🚀 Demo online
+> 🇮🇩 Versi Bahasa Indonesia: [README.id.md](README.id.md)
 
-**https://nexcrm-elangabdwl12.vercel.app**
+**Live demo: [nexcrm-elangabdwl12.vercel.app](https://nexcrm-elangabdwl12.vercel.app)**. On the login page, click **Admin**, **Manajer** (Manager), or **Sales** to sign in instantly. The demo data resets every night at 03:00 (UTC+7).
 
-Login dengan salah satu akun demo (password: `password123`), atau klik tombol akun demo di halaman login:
+![Dashboard](docs/screenshots/dashboard.jpg)
+
+## Why I built it
+
+Small sales teams often run on spreadsheets and chat threads: leads get forgotten, nobody knows which deals are close to closing, and invoices slip past their due date. NexCRM puts the whole sales cycle in one place, from first contact to paid invoice, with clear ownership of every record.
+
+**Target users**
+
+| Role | What they do in NexCRM |
+| --- | --- |
+| **Sales rep** | Manages their own leads and customers, logs activities, creates invoices. |
+| **Sales manager** | Sees the whole team's pipeline, reports, and change history. |
+| **Admin** | Everything a manager can do, plus managing user accounts and roles. |
+
+## Features
+
+| Feature | Details |
+| --- | --- |
+| **Authentication & roles** | JWT in an httpOnly cookie, three roles (Admin, Manager, Sales), row-level ownership: Sales users only ever see their own records. |
+| **Dashboard** | Monthly revenue with a 6-month trend, new leads, conversion rate gauge, pipeline value, top performers, recent activity, unpaid invoices. |
+| **Leads** | Search, filter by stage and owner, pagination, create/edit/delete with validation. |
+| **Kanban pipeline** | Six stages (New → Contacted → Proposal → Negotiation → Won / Lost) with drag and drop. |
+| **Automatic conversion** | Moving a lead to **Won** creates the customer in the same database transaction. |
+| **Customers** | List and detail view with contact info, lead history, invoices, communication timeline, and change history. |
+| **Activities** | Log calls, emails, meetings, and notes on a lead or customer. |
+| **Transactions** | Auto-numbered invoices (`INV-YYYYMM-0001`); Pending / Paid / Overdue status derived from the due date. |
+| **Sales reports** | Any date range, per-rep filter, revenue trend, rep performance, lead sources, top customers, CSV export for Excel. |
+| **Audit log** | Who created, changed, or deleted what and when (field-level before → after), including failed logins. Read-only. |
+| **User management** | Admins add users, change roles, deactivate accounts, and reset passwords (old sessions are revoked). |
+| **UI** | Sidebar + top bar with global search and invoice notifications, dark mode, responsive from phone to desktop, skeleton loading states. |
+
+## Screenshots
+
+| Kanban pipeline | Customer detail |
+| --- | --- |
+| ![Pipeline](docs/screenshots/pipeline.jpg) | ![Customer detail](docs/screenshots/customer-detail.jpg) |
+| **Customers** | **Transactions** |
+| ![Customers](docs/screenshots/customers.jpg) | ![Transactions](docs/screenshots/transactions.jpg) |
+| **Sales report** | **Audit log** |
+| ![Reports](docs/screenshots/reports.jpg) | ![Audit log](docs/screenshots/audit-log.jpg) |
+| **Dark mode** | **Login** |
+| ![Dashboard, dark mode](docs/screenshots/dashboard-dark.jpg) | ![Login](docs/screenshots/login.jpg) |
+
+**Mobile**
+
+<p>
+  <img src="docs/screenshots/mobile-login.jpg" alt="Login on mobile" width="200" />
+  <img src="docs/screenshots/mobile-dashboard.jpg" alt="Dashboard on mobile" width="200" />
+  <img src="docs/screenshots/mobile-pipeline.jpg" alt="Pipeline on mobile" width="200" />
+  <img src="docs/screenshots/mobile-customers.jpg" alt="Customers on mobile" width="200" />
+</p>
+
+The interface is in Bahasa Indonesia, since it was built for Indonesian sales teams.
+
+## Tech stack
+
+| Layer | Technology | Why |
+| --- | --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, Radix UI (shadcn-style components) | Typed, fast to build, accessible primitives. |
+| Data fetching | TanStack Query | Caching, background refresh, and cache invalidation after every change. |
+| Forms | React Hook Form + Zod | Instant client-side validation; the server validates again. |
+| Charts & motion | Recharts, Motion, GSAP, Lenis | Dashboard charts and smooth, reduced-motion-aware animation. |
+| Backend | NestJS 12 (TypeScript, ESM) | Modules, guards, and DTO validation give a clear, testable structure. |
+| ORM & database | Prisma 7 + PostgreSQL | Type-safe queries, versioned migrations, relational integrity. |
+| Auth | JWT, bcrypt, httpOnly cookies | Stateless sessions that JavaScript in the page cannot read. |
+| Testing | Vitest, Testing Library, Playwright | Unit tests on both sides plus end-to-end tests in a real browser. |
+| CI/CD | GitHub Actions, Vercel, Neon | Every push is type-checked, tested, and built; Vercel deploys the frontend and serverless API. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B["Browser<br/>React + TanStack Query"] -- "HTTPS /api/*<br/>httpOnly cookie" --> A
+  subgraph A["NestJS API"]
+    direction TB
+    G["Guards<br/>Auth → Roles → Rate limit"] --> C["Controllers<br/>(validated DTOs)"] --> S["Services<br/>business rules + ownership"]
+  end
+  S -- "Prisma Client" --> D[("PostgreSQL")]
+  S -. "best-effort" .-> L["Audit log"]
+  L --> D
+```
+
+1. The React app calls `/api/*` with the session cookie. TanStack Query caches responses and refetches after every mutation.
+2. Every request passes three global guards: **AuthGuard** verifies the JWT and re-reads the user from the database (deactivated users and old sessions are rejected immediately), **RolesGuard** checks `@Roles(...)`, and **RateLimitGuard** throttles login and password attempts.
+3. **ValidationPipe** rejects any body or query that doesn't match its DTO, including unknown fields.
+4. **Services** apply ownership (`ownerFilter`, `assertOwner`) and business rules, and talk to PostgreSQL through Prisma. Multi-step changes, such as lead to customer, run inside a transaction.
+5. Prisma errors are mapped to clean HTTP responses, so database details never leak to the client.
+
+More detail: [architecture](docs/02-arsitektur.md), [database](docs/03-database.md), [backend](docs/04-backend.md), [frontend](docs/05-frontend.md), [feature flows](docs/06-alur-fitur.md) (all in Bahasa Indonesia).
+
+### Data model
+
+```mermaid
+erDiagram
+  User ||--o{ Lead : owns
+  User ||--o{ Customer : owns
+  User ||--o{ Activity : logs
+  User ||--o{ AuditLog : performs
+  Lead }o--o| Customer : "converts to"
+  Customer ||--o{ Transaction : "is billed"
+  Lead ||--o{ Activity : has
+  Customer ||--o{ Activity : has
+```
+
+## Getting started
+
+**Prerequisites:** Node.js 24 and PostgreSQL 15+.
+
+```bash
+git clone https://github.com/elangabdwl12/NexCRM.git
+cd NexCRM
+
+# 1. Backend
+cd backend
+npm install
+cp .env.example .env          # set DATABASE_URL and a random JWT_SECRET (32+ characters)
+npx prisma migrate dev        # create the database schema
+npm run db:seed               # load sample data
+npm run start:dev             # API on http://localhost:3000/api
+
+# 2. Frontend (new terminal)
+cd frontend
+npm install
+npm run dev                   # open http://localhost:5173
+```
+
+Generate a JWT secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+### Demo accounts
+
+All accounts use the password `password123`.
 
 | Role | Email |
 | --- | --- |
 | Admin | `admin@nexcrm.id` |
-| Manajer | `manajer@nexcrm.id` |
-| Sales | `andi@nexcrm.id` |
+| Manager | `manajer@nexcrm.id` |
+| Sales | `andi@nexcrm.id`, `sari@nexcrm.id`, `dian@nexcrm.id` |
 
-Catatan demo: silakan tambah atau ubah data; semua data demo **di-reset otomatis setiap hari pukul 03.00 WIB** (Vercel Cron). Ganti password, ubah profil, dan kelola pengguna dikunci agar akun demo tetap bisa dipakai semua pengunjung. Hosting: frontend & backend di **Vercel** (serverless), database **PostgreSQL di Neon**.
+### Environment variables (backend)
 
-## Tampilan
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | PostgreSQL connection string. |
+| `JWT_SECRET` | yes | At least 32 random characters; the server refuses to start otherwise. |
+| `JWT_EXPIRES_IN` | no | Session length, default `1d`. |
+| `FRONTEND_URL` | no | Allowed CORS origin, default `http://localhost:5173`. |
+| `DEMO_MODE` | no | `true` on the public demo: locks account settings and enables the nightly reset. |
+| `CRON_SECRET` | demo only | Secret that the scheduled reset job must present. |
 
-| Dashboard | Pipeline kanban |
-| --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Pipeline](docs/screenshots/pipeline.jpg) |
-| **Laporan penjualan** | **Profil & ganti password** |
-| ![Laporan](docs/screenshots/reports.jpg) | ![Profil](docs/screenshots/profile.jpg) |
-| **Dashboard (mode gelap)** | **Leads (mode gelap)** |
-| ![Dashboard gelap](docs/screenshots/dashboard-dark.jpg) | ![Leads](docs/screenshots/leads-dark.jpg) |
-| **Login** | **Tampilan HP** |
-| ![Login](docs/screenshots/login.jpg) | <img src="docs/screenshots/mobile-dashboard.jpg" alt="Dashboard di HP" width="260" /> |
+## Usage walkthrough
 
-## Fitur
-
-| Fitur | Keterangan |
-| --- | --- |
-| Login & hak akses | JWT, 3 role: **Admin** (kelola pengguna), **Manajer** (lihat semua data & laporan), **Sales** (hanya data miliknya) |
-| Dashboard | Pendapatan bulan ini, lead baru, tingkat konversi, nilai pipeline, grafik 6 bulan, peringkat sales, tagihan tertunda |
-| Leads | Daftar dengan pencarian, filter tahap & pemilik, paginasi, tambah/ubah/hapus |
-| Pipeline | Papan kanban 6 tahap (Baru → Dihubungi → Penawaran → Negosiasi → Deal / Gagal), drag & drop |
-| Konversi otomatis | Lead yang dipindah ke **Deal** otomatis menjadi pelanggan |
-| Pelanggan | Daftar + detail (info, riwayat lead, transaksi, riwayat komunikasi) |
-| Aktivitas | Catat telepon, email, meeting, catatan; tampil sebagai timeline |
-| Transaksi | Invoice bernomor otomatis, status Menunggu/Lunas/Jatuh tempo (otomatis) |
-| Laporan penjualan | Filter periode (bulan ini, bulan lalu, 3 bulan, tahun ini, atau tanggal bebas) dan per sales; tren pendapatan, performa tiap sales, sumber lead, pelanggan teratas; ekspor CSV untuk Excel |
-| Pengguna | Admin menambah pengguna, mengubah role, menonaktifkan akun |
-| Riwayat (audit log) | Catatan otomatis siapa membuat/mengubah/menghapus data apa dan kapan, termasuk login dan login gagal; halaman Riwayat (Admin & Manajer) dengan filter, plus panel riwayat di detail lead & pelanggan. Tidak bisa diubah/dihapus |
-| Profil | Ubah nama dan ganti password (sesi di perangkat lain otomatis keluar) |
-| Keamanan | Token di cookie httpOnly, batas 5x percobaan login per menit, header keamanan (helmet), validasi konfigurasi .env |
-| UI | Sidebar + topbar (pencarian, notifikasi tagihan, profil), mode gelap, responsif desktop/tablet/HP |
-
-## Tech stack
-
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, komponen gaya shadcn/ui (Radix UI), TanStack Query, React Hook Form + Zod, Recharts, React Router
-- **Animasi & desain:** GSAP (angka berjalan, intro login), Motion (transisi halaman, stagger kartu, menu aktif), Lenis (smooth scroll), font Plus Jakarta Sans, palet #1f2937 / #a3e635 / #f3f4f6
-- **Backend:** NestJS 12 (TypeScript), Prisma 7 ORM, JWT, bcrypt, class-validator
-- **Database:** PostgreSQL
-- **Testing:** Vitest (backend & frontend), Testing Library, Playwright (end-to-end)
-
-Alasan pemilihan: lihat [docs/02-arsitektur.md](docs/02-arsitektur.md).
-
-## Menjalankan di laptop
-
-Prasyarat: Node.js 22+, PostgreSQL 15+.
-
-```bash
-# 1. Backend
-cd backend
-npm install
-copy .env.example .env      # isi password PostgreSQL di DATABASE_URL dan JWT_SECRET acak
-npx prisma migrate dev      # membuat database & tabel
-npm run db:seed             # mengisi data contoh
-npm run start:dev           # API di http://localhost:3000/api
-
-# 2. Frontend (terminal baru)
-cd frontend
-npm install
-npm run dev                 # buka http://localhost:5173
-```
-
-### Akun demo
-
-Semua akun memakai password `password123`.
-
-| Role | Email |
-| --- | --- |
-| Admin | admin@nexcrm.id |
-| Manajer | manajer@nexcrm.id |
-| Sales | andi@nexcrm.id, sari@nexcrm.id, dian@nexcrm.id |
+1. **Sign in** as *Sales* (`andi@nexcrm.id`). You see only Andi's leads, customers, and invoices.
+2. **Add a lead** on *Leads* and drag it across the **Pipeline**. Drop it on **Deal** (Won) and it appears under *Pelanggan* (Customers).
+3. Open the customer, **log an activity**, and **create an invoice** (*Buat transaksi*). Mark it paid and the dashboard revenue updates.
+4. **Sign in as Manager** to see the whole team, filter **reports** by rep or date, and export CSV.
+5. Open **Riwayat** (audit log) to see every change from steps 2–4, field by field.
 
 ## Testing
 
 ```bash
-cd backend && npm test     # 33 test: login, ganti password, hak akses, mode demo, rate limit, reset demo, dashboard, laporan & CSV, audit log, validasi .env
-cd frontend && npm test    # 20 test: format, validasi login & password, pilihan periode laporan, teks riwayat
-cd e2e && npm install && npm test   # 15 test end-to-end di browser sungguhan (Playwright)
+cd backend && npm test              # 38 unit tests
+cd frontend && npm test             # 22 unit tests
+cd e2e && npm install && npm test   # 16 end-to-end tests in a real browser
 ```
 
-**Test end-to-end** menyalakan backend dan frontend versi test, lalu membuka browser dan memakai aplikasi seperti pengguna:
-login per role, tambah/cari/ubah/hapus lead, memindahkan lead ke Deal hingga otomatis menjadi pelanggan, membuat transaksi
-dan menandainya lunas, laporan dan ekspor CSV, hak akses Sales vs Manajer, serta perubahan yang tercatat di Riwayat. Test memakai database terpisah
-`nexcrm_e2e` (dibuat dan diisi ulang otomatis), jadi data utama tidak tersentuh. Di Windows test memakai Microsoft Edge;
-di sistem lain jalankan `npx playwright install chromium` sekali.
+- **Backend unit tests:** login and password rules, session revocation, role and ownership checks, demo-mode locks, rate limiting, the nightly reset guard, dashboard and report calculations, CSV export, audit-log diffs, invoice status rules, and environment validation.
+- **Frontend unit tests:** formatting, form validation, form payloads, report period presets, and audit-log text.
+- **End-to-end tests (Playwright):** sign in as each role; create, search, edit, and delete leads; create a lead directly as Won and see the customer appear; drag a lead to Won; create and pay an invoice; reports and CSV export; Sales vs. Manager permissions; and audit entries. They run against a separate `nexcrm_e2e` database that is recreated on every run.
 
-## Struktur folder
+### Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request to `main`:
+
+1. **Backend** and **frontend** jobs run in parallel: install, type-check, unit test, production build.
+2. If both pass, the **e2e** job starts PostgreSQL in a container, applies migrations, seeds data, and runs the Playwright suite against the real backend and frontend. On failure, the HTML report is uploaded as an artifact.
+
+Vercel builds and deploys `main` separately; a red CI run flags the commit so a broken change is caught right away.
+
+## Security
+
+- Passwords hashed with bcrypt. Login always runs bcrypt, even for unknown emails, so response time doesn't reveal which accounts exist.
+- Session JWT in an `httpOnly`, `sameSite=lax`, `secure` cookie; sessions are revoked when the password changes or the account is deactivated.
+- Deny-by-default authentication, role guards, and row-level ownership checks in every service.
+- Strict DTO validation (unknown fields rejected, length limits), Helmet security headers, CORS limited to the frontend, `no-store` caching for API responses.
+- Rate limiting on login and password change (5 per minute).
+- Append-only audit log. Passwords and visitor IP addresses are never stored in it.
+
+See the [code review report](docs/09-code-review.md) for what was checked, what was fixed, and the known limitations.
+
+## API overview
+
+All endpoints are prefixed with `/api` and require a session, except login, logout, and health.
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| POST | `/auth/login`, `/auth/logout` | public |
+| GET | `/auth/me` | signed in |
+| PATCH | `/auth/profile`, `/auth/password` | own account |
+| GET | `/dashboard/summary`, `/reports/sales`, `/reports/sales/export` | all (Sales: own data) |
+| GET, POST | `/leads`; GET `/leads/board` | all |
+| GET, PATCH, DELETE | `/leads/:id`; PATCH `/leads/:id/stage` | owner, Manager, Admin |
+| GET, POST, PATCH, DELETE | `/customers`, `/activities`, `/transactions` | owner, Manager, Admin |
+| GET | `/users` | Admin, Manager |
+| POST, PATCH | `/users`, `/users/:id` | Admin |
+| GET | `/audit-logs` | Admin, Manager |
+| GET | `/audit-logs/LEAD/:id`, `/audit-logs/CUSTOMER/:id` | record owner, Manager, Admin |
+
+## Project structure
 
 ```
 NexCRM/
-├── backend/          REST API (NestJS + Prisma)
-│   ├── prisma/       skema database, migrasi, data contoh
-│   └── src/          modul: auth, users, leads, customers, activities, transactions, dashboard
-├── frontend/         Aplikasi web (React + Vite)
-│   └── src/          components (UI), features (halaman), lib (API, format), context (auth)
-├── e2e/              Test end-to-end (Playwright)
-└── docs/             Penjelasan kode untuk belajar (Bahasa Indonesia)
+├── backend/            NestJS REST API
+│   ├── prisma/         schema, migrations, seed data
+│   └── src/            auth, users, leads, customers, activities, transactions,
+│                       dashboard, reports, audit, demo, common (guards, filters, DTOs)
+├── frontend/           React app
+│   └── src/            components (UI kit, layout), features (one folder per page),
+│                       lib (API client, formatting), context (auth, theme)
+├── e2e/                Playwright end-to-end tests
+├── docs/               Technical documentation (Bahasa Indonesia) + code review
+└── .github/workflows/  CI pipeline
 ```
 
-## Dokumentasi belajar
+## How this project was built
 
-1. [Gambaran umum & cara kerja aplikasi](docs/01-gambaran-umum.md)
-2. [Arsitektur & alasan tech stack](docs/02-arsitektur.md)
-3. [Database & Prisma](docs/03-database.md)
-4. [Backend NestJS, file per file](docs/04-backend.md)
-5. [Frontend React, file per file](docs/05-frontend.md)
-6. [Alur fitur dari klik sampai database](docs/06-alur-fitur.md)
-7. [Testing & keamanan](docs/07-testing-keamanan.md)
-8. [Glosarium & latihan](docs/08-glosarium-latihan.md)
+NexCRM was built with **AI-assisted development**: I used Claude (Anthropic) as a coding partner while I owned the product decisions.
 
-## Cara proyek ini dibuat
+- **My role:** defined the problem, users, and feature set; chose the stack and design direction; reviewed and tested every iteration; and asked for changes where something fell short, such as the audit log, the privacy fix for visitor IPs, the redesigned login, and the code review fixes.
+- **AI's role:** helped design the architecture, write backend and frontend code and tests, and draft documentation. AI-assisted commits carry a `Co-Authored-By: Claude` trailer.
+- **What I can explain:** the request lifecycle from click to database, JWT cookie authentication and role-based authorization, the Prisma data model and transactions, and how the test suites and CI pipeline protect each change. My study notes are in [`docs/`](docs/).
 
-NexCRM saya bangun dengan pendekatan **AI-assisted development**: saya memakai Claude (AI dari Anthropic) sebagai partner coding, sementara keputusan dan arah proyek tetap di tangan saya.
+## Roadmap
 
-**Peran saya**
-- Menentukan masalah, target pengguna, dan daftar fitur (lead, pipeline, pelanggan, transaksi, laporan, hak akses per role).
-- Memilih tech stack dan standar desain (Modern SaaS, responsif, mode gelap).
-- Meninjau hasil di setiap tahap, mencoba aplikasinya, dan meminta perbaikan bila ada yang kurang, misalnya menambah halaman laporan, profil, dan keamanan setelah versi pertama.
-- Mempelajari kode dan alur sistemnya lewat dokumentasi di folder [`docs/`](docs/).
+- Shared rate limiting with Redis for multi-instance deployments
+- Self-service password reset by email
+- Mobile card layout for wide tables
 
-**Peran AI**
-- Membantu merancang arsitektur, menulis kode backend dan frontend, membuat test, dan menyusun dokumentasi.
-- Commit yang dibantu AI ditandai dengan `Co-Authored-By: Claude`.
-
-**Yang saya pelajari**
-- Alur autentikasi JWT dengan cookie httpOnly dan pembatasan akses per role.
-- Desain database relasional dengan Prisma dan PostgreSQL.
-- Struktur modular NestJS (controller, service, guard) dan pengelolaan data di React dengan TanStack Query.
-- Pentingnya validasi input, rate limiting, dan pengujian otomatis.
-
-## Endpoint API
-
-Semua endpoint diawali `/api` dan wajib login (cookie `nexcrm_token` dari browser, atau header `Authorization: Bearer <token>`) kecuali login, logout, dan health.
-
-| Method | Endpoint | Akses |
-| --- | --- | --- |
-| POST | `/auth/login` | publik |
-| POST | `/auth/logout` | publik |
-| GET | `/auth/me` | semua |
-| PATCH | `/auth/profile`, `/auth/password` | semua (akun sendiri) |
-| GET | `/reports/sales`, `/reports/sales/export` | semua (Sales: data sendiri) |
-| GET | `/dashboard/summary` | semua (Sales: data sendiri) |
-| GET/POST | `/leads` | semua |
-| GET | `/leads/board` | semua |
-| GET/PATCH/DELETE | `/leads/:id` | pemilik, Manajer, Admin |
-| PATCH | `/leads/:id/stage` | pemilik, Manajer, Admin |
-| GET/POST | `/customers`, GET/PATCH/DELETE `/customers/:id` | idem |
-| GET/POST | `/activities`, DELETE `/activities/:id` | idem |
-| GET/POST | `/transactions`, PATCH/DELETE `/transactions/:id` | idem |
-| GET | `/users` | Admin, Manajer |
-| GET | `/users/options` | semua |
-| POST, PATCH | `/users`, `/users/:id` | Admin |
-| GET | `/audit-logs` (filter `entityType`, `action`, `actorId`, `search`) | Admin, Manajer |
-| GET | `/audit-logs/LEAD/:id`, `/audit-logs/CUSTOMER/:id` | pemilik data, Manajer, Admin |
