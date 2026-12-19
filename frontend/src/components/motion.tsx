@@ -27,7 +27,17 @@ export const prefersReducedMotion = () =>
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   if (prefersReducedMotion()) return <>{children}</>;
   return (
-    <ReactLenis root options={{ lerp: 0.12, wheelMultiplier: 1, smoothWheel: true }}>
+    <ReactLenis
+      root
+      options={{
+        lerp: 0.12,
+        wheelMultiplier: 1,
+        smoothWheel: true,
+        // Elemen yang punya scroll sendiri (isi dialog, menu, tabel) di-scroll oleh browser, bukan Lenis.
+        allowNestedScroll: true,
+        prevent: (node) => node.matches?.('[role="dialog"], [role="menu"], [role="listbox"]') ?? false,
+      }}
+    >
       {children}
     </ReactLenis>
   );
