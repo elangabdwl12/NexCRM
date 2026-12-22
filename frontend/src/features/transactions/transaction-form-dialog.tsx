@@ -14,7 +14,7 @@ import { Field, Input, Select } from '@/components/ui/input';
 
 const schema = z.object({
   customerId: z.string().min(1, 'Pilih pelanggan'),
-  amount: z.coerce.number({ message: 'Jumlah harus berupa angka' }).min(1, 'Jumlah minimal Rp 1'),
+  amount: z.coerce.number({ message: 'Jumlah harus berupa angka' }).min(1, 'Jumlah minimal Rp 1').max(10_000_000_000, 'Jumlah maksimal Rp 10 miliar'),
   dueDate: z.string().min(1, 'Tanggal jatuh tempo wajib diisi'),
   description: z.string().max(300),
   status: z.enum(['PENDING', 'PAID', 'OVERDUE']),

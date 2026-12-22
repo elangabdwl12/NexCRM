@@ -70,16 +70,16 @@ function StartupLoader() {
   return (
     <div className="min-h-screen lg:pl-64" aria-busy="true" aria-label="Memuat NexCRM">
       {/* Sidebar (desktop) */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-1 bg-sidebar px-3 lg:flex" aria-hidden="true">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-1 border-r border-sidebar-border bg-sidebar px-3 lg:flex" aria-hidden="true">
         <div className="flex h-[72px] items-center gap-2.5 px-3">
           <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-base font-extrabold text-ink">N</span>
-          <span className="text-lg font-extrabold tracking-tight text-white">NexCRM</span>
+          <span className="text-lg font-extrabold tracking-tight text-sidebar-strong">NexCRM</span>
         </div>
-        <div className="mb-2 mt-1 h-2.5 w-12 rounded bg-white/10 px-3" />
+        <div className="mb-2 mt-1 h-2.5 w-12 rounded bg-sidebar-track px-3" />
         {Array.from({ length: 8 }).map((_, i) => (
           <div key={i} className="flex h-10 items-center gap-3 rounded-xl px-3">
-            <span className="nx-shimmer size-4 rounded bg-white/10" />
-            <span className="nx-shimmer h-3 rounded bg-white/10" style={{ width: `${48 + ((i * 37) % 50)}px` }} />
+            <span className="nx-shimmer size-4 rounded bg-sidebar-track" />
+            <span className="nx-shimmer h-3 rounded bg-sidebar-track" style={{ width: `${48 + ((i * 37) % 50)}px` }} />
           </div>
         ))}
       </aside>
@@ -100,7 +100,7 @@ function StartupLoader() {
         <Skeleton className="h-8 w-64" />
         <Skeleton className="mt-3 h-4 w-80 max-w-full" />
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
-          <SkeletonCard className="h-72 bg-ink md:col-span-6 xl:col-span-6" dark />
+          <SkeletonCard className="h-72 md:col-span-6 xl:col-span-6" />
           <div className="grid gap-4 md:col-span-6 md:grid-cols-2 xl:col-span-6 xl:gap-5">
             {Array.from({ length: 4 }).map((_, i) => (
               <SkeletonCard key={i} className="h-32" />
@@ -188,7 +188,7 @@ function Sidebar({ open, onClose, role }: { open: boolean; onClose: () => void; 
     <aside
       data-lenis-prevent
       className={cn(
-        'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0',
+        'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0',
         open ? 'translate-x-0' : '-translate-x-full',
       )}
       aria-label="Navigasi utama"
@@ -198,12 +198,12 @@ function Sidebar({ open, onClose, role }: { open: boolean; onClose: () => void; 
           <div className="flex size-9 items-center justify-center rounded-xl bg-lime text-base font-extrabold text-ink shadow-[0_0_24px_-4px_rgb(163_230_53/0.6)]">
             N
           </div>
-          <span className="text-lg font-bold tracking-tight text-white">NexCRM</span>
+          <span className="text-lg font-bold tracking-tight text-sidebar-strong">NexCRM</span>
         </div>
         <Button
           variant="ghost"
           size="icon-sm"
-          className="text-sidebar-foreground hover:bg-sidebar-muted hover:text-white lg:hidden"
+          className="text-sidebar-foreground hover:bg-sidebar-muted hover:text-sidebar-strong lg:hidden"
           onClick={onClose}
           aria-label="Tutup menu"
         >
@@ -221,7 +221,7 @@ function Sidebar({ open, onClose, role }: { open: boolean; onClose: () => void; 
             className={({ isActive }) =>
               cn(
                 'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-lime',
-                isActive ? 'text-ink' : 'hover:bg-sidebar-muted hover:text-white',
+                isActive ? 'text-ink' : 'hover:bg-sidebar-muted hover:text-sidebar-strong',
               )
             }
           >
@@ -244,8 +244,8 @@ function Sidebar({ open, onClose, role }: { open: boolean; onClose: () => void; 
       </nav>
       <div className="m-4 rounded-2xl bg-sidebar-muted p-4">
         <p className="text-xs text-sidebar-foreground/70">Masuk sebagai</p>
-        <p className="mt-0.5 text-sm font-semibold text-white">{ROLES[role]}</p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+        <p className="mt-0.5 text-sm font-semibold text-sidebar-strong">{ROLES[role]}</p>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sidebar-track">
           <motion.div
             className="h-full rounded-full bg-lime"
             initial={{ width: 0 }}

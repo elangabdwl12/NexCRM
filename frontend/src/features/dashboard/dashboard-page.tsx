@@ -125,13 +125,13 @@ export function DashboardPage() {
                       key={s.id}
                       className={cn(
                         'relative isolate flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-sm',
-                        i === 0 ? 'bg-ink text-white dark:bg-lime dark:text-ink' : 'bg-muted/60',
+                        i === 0 ? 'bg-lime text-ink' : 'bg-muted/60',
                       )}
                     >
                       <span
                         className={cn(
                           'flex size-6 items-center justify-center rounded-full text-xs font-bold',
-                          i === 0 ? 'bg-lime text-ink dark:bg-ink dark:text-lime' : 'bg-card text-muted-foreground',
+                          i === 0 ? 'bg-ink text-lime' : 'bg-card text-muted-foreground',
                         )}
                       >
                         {i + 1}
@@ -241,16 +241,19 @@ function RevenueHero({ data, className }: { data: DashboardSummary; className?: 
   const up = (change ?? 0) >= 0;
   return (
     <HoverLift className={className}>
-      <div className="relative flex h-full min-h-[320px] flex-col overflow-hidden rounded-2xl bg-ink p-6 text-white shadow-card ring-1 ring-white/5">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-lime/20 blur-3xl" />
+      {/* Warna kartu mengikuti tema (token --hero-*): putih + cahaya lime di mode terang, gelap di mode gelap. */}
+      <div className="relative flex h-full min-h-[320px] flex-col overflow-hidden rounded-2xl border border-border/70 bg-hero p-6 text-hero-foreground shadow-card dark:border-white/5">
+        {/* Radial gradient: cahaya lime yang memudar ke warna dasar kartu */}
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-[var(--hero-glow)] blur-3xl" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 size-64 rounded-full bg-[var(--hero-glow)] opacity-40 blur-3xl" />
         <div className="relative flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white/70">Pendapatan bulan ini</p>
+            <p className="text-sm font-medium text-hero-muted">Pendapatan bulan ini</p>
             <p className="mt-2 text-[40px] font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl">
               <CountUp value={value} format={formatRupiahShort} />
             </p>
             {change !== null && (
-              <p className="mt-3 flex items-center gap-2 text-[13px] text-white/70">
+              <p className="mt-3 flex items-center gap-2 text-[13px] text-hero-muted">
                 <span className="inline-flex items-center gap-0.5 rounded-full bg-lime px-2 py-0.5 text-xs font-bold text-ink">
                   {up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
                   {Math.abs(change)}%
@@ -261,7 +264,7 @@ function RevenueHero({ data, className }: { data: DashboardSummary; className?: 
           </div>
           <Link
             to="/reports"
-            className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-lime hover:text-ink"
+            className="inline-flex items-center gap-1 rounded-full bg-hero-chip px-3 py-1.5 text-xs font-semibold text-hero-foreground transition-colors hover:bg-lime hover:text-ink"
           >
             Laporan <ArrowRight className="size-3" />
           </Link>
@@ -281,10 +284,10 @@ function RevenueHero({ data, className }: { data: DashboardSummary; className?: 
                 tickFormatter={formatMonth}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: 'rgb(255 255 255 / 0.55)', fontSize: 12 }}
+                tick={{ fill: 'var(--hero-muted)', fontSize: 12 }}
               />
               <Tooltip
-                cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
+                cursor={{ stroke: 'var(--border)' }}
                 formatter={(v) => [formatRupiah(Number(v)), 'Pendapatan']}
                 labelFormatter={(l) => formatMonth(String(l))}
                 contentStyle={{
@@ -300,10 +303,10 @@ function RevenueHero({ data, className }: { data: DashboardSummary; className?: 
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="#a3e635"
+                stroke="var(--hero-line)"
                 strokeWidth={2.5}
                 fill="url(#heroFill)"
-                dot={{ r: 3, fill: '#1f2937', stroke: '#a3e635', strokeWidth: 2 }}
+                dot={{ r: 3, fill: 'var(--hero)', stroke: 'var(--hero-line)', strokeWidth: 2 }}
                 activeDot={{ r: 5, fill: '#a3e635' }}
               />
             </AreaChart>

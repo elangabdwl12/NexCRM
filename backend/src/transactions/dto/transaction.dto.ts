@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { TransactionStatus } from '../../generated/prisma/client.js';
+import { MAX_AMOUNT, MAX_AMOUNT_MESSAGE } from '../../common/utils/limits.js';
 import { ListQueryDto } from '../../common/dto/pagination.dto.js';
 
 export class CreateTransactionDto {
@@ -10,7 +11,7 @@ export class CreateTransactionDto {
   @Type(() => Number)
   @IsNumber({}, { message: 'Jumlah harus berupa angka' })
   @Min(1, { message: 'Jumlah minimal Rp 1' })
-  @Max(999_999_999_999_999)
+  @Max(MAX_AMOUNT, { message: MAX_AMOUNT_MESSAGE })
   amount!: number;
 
   @IsDateString({}, { message: 'Tanggal jatuh tempo tidak valid' })
@@ -21,7 +22,7 @@ export class CreateTransactionDto {
 }
 
 export class UpdateTransactionDto {
-  @IsOptional() @Type(() => Number) @IsNumber() @Min(1) @Max(999_999_999_999_999) amount?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(1) @Max(MAX_AMOUNT, { message: MAX_AMOUNT_MESSAGE }) amount?: number;
   @IsOptional() @IsDateString() dueDate?: string;
   @IsOptional() @IsString() @MaxLength(300) description?: string;
   @IsOptional() @IsEnum(TransactionStatus, { message: 'Status tidak valid' }) status?: TransactionStatus;

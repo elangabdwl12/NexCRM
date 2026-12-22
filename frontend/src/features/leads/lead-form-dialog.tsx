@@ -23,7 +23,7 @@ const schema = z.object({
     .max(30)
     .regex(/^[0-9+\-\s()]*$/, 'Nomor telepon hanya boleh angka, spasi, +, -, ( )'),
   source: z.string(),
-  value: z.coerce.number({ message: 'Nilai harus berupa angka' }).min(0, 'Nilai tidak boleh negatif'),
+  value: z.coerce.number({ message: 'Nilai harus berupa angka' }).min(0, 'Nilai tidak boleh negatif').max(10_000_000_000, 'Nilai maksimal Rp 10 miliar'),
   stage: z.enum(['NEW', 'CONTACTED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST']),
   notes: z.string().max(2000),
   ownerId: z.string(),

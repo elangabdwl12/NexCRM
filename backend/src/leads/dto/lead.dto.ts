@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsEmail, IsEnum, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { LeadStage } from '../../generated/prisma/client.js';
+import { MAX_AMOUNT, MAX_AMOUNT_MESSAGE } from '../../common/utils/limits.js';
 import { ListQueryDto } from '../../common/dto/pagination.dto.js';
 
 export class CreateLeadDto {
@@ -33,7 +34,7 @@ export class CreateLeadDto {
   @Type(() => Number)
   @IsNumber({}, { message: 'Nilai harus berupa angka' })
   @Min(0, { message: 'Nilai tidak boleh negatif' })
-  @Max(999_999_999_999_999)
+  @Max(MAX_AMOUNT, { message: MAX_AMOUNT_MESSAGE })
   value?: number;
 
   @IsOptional()
@@ -61,7 +62,7 @@ export class UpdateLeadDto {
   @IsOptional() @IsEmail({}, { message: 'Format email tidak valid' }) @MaxLength(254) email?: string | null;
   @IsOptional() @IsString() @MaxLength(30) phone?: string | null;
   @IsOptional() @IsString() @MaxLength(50) source?: string | null;
-  @ValidateIf(sent) @Type(() => Number) @IsNumber() @Min(0) @Max(999_999_999_999_999) value?: number;
+  @ValidateIf(sent) @Type(() => Number) @IsNumber() @Min(0) @Max(MAX_AMOUNT, { message: MAX_AMOUNT_MESSAGE }) value?: number;
   @IsOptional() @IsEnum(LeadStage) stage?: LeadStage;
   @IsOptional() @IsString() @MaxLength(2000) notes?: string | null;
   @IsOptional() @IsUUID() ownerId?: string;
