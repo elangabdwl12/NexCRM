@@ -4,6 +4,7 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditAction, AuditEntity } from '../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
+import { ensureFreshDemo } from '../demo/demo-freshness.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto.js';
 
@@ -38,6 +39,8 @@ export class AuthService {
    * 3. Jika cocok, buat token JWT berisi id, email, nama, dan role.
    */
   async login(dto: LoginDto) {
+    // Demo online: pastikan data sudah di-reset hari ini (cadangan jika cron harian terlewat).
+    await ensureFreshDemo(this.prisma);
     const email = dto.email.toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
 
